@@ -14,6 +14,7 @@ import { ProjectStatus } from "@/types/enums"
 import { statusLabels } from "@/shared/lib/project-display"
 import { apiErrorMessage } from "@/services/api-error"
 import { useAdminCatalog } from "@/services/admin-catalog.api"
+import { useAdminHackathons, hackathonStatus, useAdminTime } from "@/shared/lib/admin-hackathons"
 import { catalog, kinds, shortDate, int, type CatalogRow, type Kind } from "@/shared/lib/admin-catalog"
 
 const icons = { projects: FolderKanban, ideas: Lightbulb, communities: UsersRound }
@@ -170,11 +171,13 @@ export function Overview() {
   const projects = useAdminCatalog("projects")
   const ideas = useAdminCatalog("ideas")
   const communities = useAdminCatalog("communities")
+  const hackathons = useAdminHackathons()
+  const now = useAdminTime()
   const queries = [projects, ideas, communities]
   const [days, setDays] = useState(30)
   const issue = queries.find((q) => q.isError)
   const loading = queries.some((q) => q.isPending)
-  const refresh = () => Promise.all(queries.map((q) => q.refetch()))
+  const refresh = () => Promise.all([...queries.map((q) => q.refetch()), hackathons.refetch()])
   const data = {
     projects: projects.data ?? [],
     ideas: ideas.data ?? [],
@@ -223,7 +226,7 @@ export function Overview() {
           </label>
           <button
             className="adm-icon"
-            disabled={queries.some((q) => q.isFetching)}
+            disabled={queries.some((q) => q.isFetching) || hackathons.isFetching}
             onClick={refresh}
             aria-label="Обновить аналитику"
           >
@@ -309,9 +312,74 @@ export function Overview() {
                 </div>
               </section>
             </div>
+            <div className="adm-analytics adm-extra">
+              <section className="adm-panel adm-status">
+                <div className="adm-flex">
+                  <h2>Хакатоны</h2>
+                  <Link className="adm-btn" href="/admin/hackathons">
+                    Все события <ArrowUpRight size={14} />
+                  </Link>
+                </div>
+                {hackathons.isError ? (
+                  <p role="alert" className="adm-error">
+                    {apiErrorMessage(hackathons.error)}
+                  </p>
+                ) : hackathons.data ? (
+                  <>
+                    <div className="adm-chart-summary">
+                      <strong>{int(hackathons.data.items.length)}</strong>
+                      <span>всего событий</span>
+                    </div>
+                    <div className="adm-status-list">
+                      {["Регистрация открыта", "Регистрация закрыта", "Идёт сейчас", "Завершён"].map(
+                        (label) => (
+                          <div key={label}>
+                            <span>{label}</span>
+                            <strong>
+                              {int(
+                                hackathons.data.items.filter(
+                                  (item) => hackathonStatus(item, now) === label,
+                                ).length,
+                              )}
+                            </strong>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p>Загрузка событий…</p>
+                )}
+              </section>
+              <section className="adm-panel adm-status">
+                <div className="adm-flex">
+                  <h2>Сообщества</h2>
+                  <Link className="adm-btn" href="/admin/moderation">
+                    Модерация <ArrowUpRight size={14} />
+                  </Link>
+                </div>
+                <div className="adm-chart-summary">
+                  <strong>
+                    {int(data.communities.reduce((sum, row) => sum + (row.members ?? 0), 0))}
+                  </strong>
+                  <span>участий в сообществах</span>
+                </div>
+                <div className="adm-status-list">
+                  {[...data.communities]
+                    .sort((a, b) => (b.members ?? 0) - (a.members ?? 0))
+                    .slice(0, 4)
+                    .map((row) => (
+                      <div key={row.id}>
+                        <Link href={`/communities/${row.id}`}>{row.name}</Link>
+                        <strong>{row.members ?? 0}</strong>
+                      </div>
+                    ))}
+                </div>
+              </section>
+            </div>
             <section className="adm-panel adm-recent">
               <div className="adm-flex">
-                <h2>Последние публикации</h2>
+                <h2>Последние записи каталогов</h2>
                 <span className="adm-muted">По дате создания</span>
               </div>
               {latest.length ? (

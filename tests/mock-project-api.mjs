@@ -401,7 +401,7 @@ const server = createServer(async (req, res) => {
     if (!auth) return fail(401, "Unauthorized")
     const owner = project.authorId === auth.id
     if (!sub && method === "PATCH") {
-      if (!owner) return fail(403, "Forbidden")
+      if (!owner && auth.role !== "ADMIN") return fail(403, "Forbidden")
       const allowed = [
         "name",
         "status",
@@ -417,7 +417,7 @@ const server = createServer(async (req, res) => {
       return send(200, project)
     }
     if (!sub && method === "DELETE") {
-      if (!owner) return fail(403, "Forbidden")
+      if (!owner && auth.role !== "ADMIN") return fail(403, "Forbidden")
       projects.splice(projects.indexOf(project), 1)
       for (const idea of ideas) if (idea.projectId === project.id) idea.projectId = null
       return send(204)

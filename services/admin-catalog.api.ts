@@ -24,6 +24,9 @@ async function readPage(
         ownerId: p.authorId,
         username: p.author.username,
         status: p.status,
+        slogan: p.slogan,
+        projectUrl: p.projectUrl,
+        videoUrl: p.videoUrl,
       })),
     }
   }

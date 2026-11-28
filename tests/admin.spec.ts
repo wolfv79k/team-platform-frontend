@@ -30,6 +30,78 @@ test("guest and ordinary user cannot open admin or nested catalog", async ({ pag
   await page.goto("/admin")
   await expect(page).toHaveURL(/\/user$/)
   await expect(page.getByRole("link", { name: "Админ-панель" })).toHaveCount(0)
+  for (const route of ["/admin/hackathons", "/admin/moderation"]) {
+    await page.goto(route)
+    await expect(page).toHaveURL(/\/user$/)
+  }
+})
+
+test("admin creates hackathons, moderates content and edits other users' projects", async ({
+  page,
+  request,
+}) => {
+  const fixture = `http://127.0.0.1:${process.env.PLAYWRIGHT_BACKEND_PORT || "3108"}`
+  const owner = { Authorization: "Bearer mock-1" }
+  const postResponse = await request.post(`${fixture}/api/communities/1/posts`, {
+    headers: owner,
+    data: { title: "Пост для модерации", text: "Текст" },
+  })
+  expect(postResponse.status()).toBe(201)
+  const post = await postResponse.json()
+  const commentResponse = await request.post(`${fixture}/api/communities/1/posts/${post.id}/comments`, {
+    headers: owner,
+    data: { text: "Комментарий для модерации" },
+  })
+  expect(commentResponse.status()).toBe(201)
+  const comment = await commentResponse.json()
+  await login(page, "moderator", "/admin/moderation")
+  await page.getByRole("button", { name: "Комментарии", exact: true }).click()
+  await expect(page.getByText("Комментарий для модерации")).toBeVisible()
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.getByRole("button", { name: `Удалить комментарий ${comment.id}` }).click()
+  await expect(page.getByText("Комментарий для модерации")).toHaveCount(0)
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.getByRole("button", { name: "Удалить пост Пост для модерации" }).click()
+  await expect(page.getByRole("link", { name: "Пост для модерации" })).toHaveCount(0)
+  await page.getByRole("link", { name: "Хакатоны", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Хакатон проверки", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Добавить хакатон" }).click()
+  await page.getByLabel("Название", { exact: true }).fill("Хакатон админ-панели")
+  await page.getByLabel("Начало", { exact: true }).fill("2027-01-20T10:00")
+  await page.getByLabel("Окончание", { exact: true }).fill("2027-01-21T18:00")
+  await page.getByLabel("Дедлайн регистрации", { exact: true }).fill("2027-01-19T20:00")
+  await page.getByRole("button", { name: "Опубликовать хакатон" }).click()
+  await expect(page.getByRole("link", { name: "Хакатон админ-панели" })).toBeVisible()
+  await page.getByRole("link", { name: "Проекты", exact: true }).click()
+  await page.getByRole("button", { name: "Редактировать Тестовый каталог" }).click()
+  await page.getByRole("dialog").getByLabel("Слоган").fill("Проверка админ-редактирования")
+  await page.getByRole("dialog").getByRole("button", { name: "Сохранить" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  const project = await (await request.get(`${fixture}/api/projects/1`)).json()
+  expect(project.slogan).toBe("Проверка админ-редактирования")
+  // Restore the shared fixture for existing project tests.
+  await page.getByRole("button", { name: "Редактировать Тестовый каталог" }).click()
+  await page.getByRole("dialog").getByLabel("Слоган").fill("Данные из тестового API")
+  await page.getByRole("dialog").getByRole("button", { name: "Сохранить" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  const extra = await request.post(`${fixture}/api/projects`, {
+    headers: owner,
+    data: { name: "Проект для удаления админом", roleId: 1 },
+  })
+  expect(extra.status()).toBe(201)
+  await page.getByRole("button", { name: "Обновить таблицу" }).click()
+  await page.getByRole("button", { name: "Удалить Проект для удаления админом" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Удалить", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Проект для удаления админом" })).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const [path, heading] of [
+    ["hackathons", "Хакатоны"],
+    ["moderation", "Модерация публикаций"],
+  ]) {
+    await page.goto(`/admin/${path}`)
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
 })
 
 test("admin dashboard, catalogs, ownership, CRUD, mobile and sign-out", async ({ page }) => {
@@ -48,7 +120,11 @@ test("admin dashboard, catalogs, ownership, CRUD, mobile and sign-out", async ({
       .getByRole("navigation", { name: "Администрирование" })
       .getByRole("link", { name: title })
       .click()
-    await expect(page.getByText("Просмотр", { exact: true }).first()).toBeVisible()
+    if (kind === "projects") {
+      await expect(page.getByRole("button", { name: "Редактировать Тестовый каталог" })).toBeVisible()
+    } else {
+      await expect(page.getByText("Просмотр", { exact: true }).first()).toBeVisible()
+    }
     await page.getByRole("button", { name: `Добавить ${singular}` }).click()
     const dialog = page.getByRole("dialog")
     const name = `Админ ${kind}`

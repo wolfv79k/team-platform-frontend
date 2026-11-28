@@ -9,6 +9,7 @@ import {
   Layers3,
   Lightbulb,
   LogOut,
+  MessageSquare,
   PanelsTopLeft,
   UsersRound,
 } from "lucide-react"
@@ -22,7 +23,7 @@ export function AdminFrame({
   children,
 }: {
   name: string
-  active?: Kind
+  active?: Kind | "hackathons" | "moderation"
   children: React.ReactNode
 }) {
   return (
@@ -54,8 +55,20 @@ export function AdminFrame({
               </Link>
             )
           })}
-          <Link className="adm-nav-item" href="/events"><CalendarDays /> Хакатоны</Link>
-          <Link className="adm-nav-item" href="/communities"><UsersRound /> Модерация публикаций</Link>
+          <Link
+            className="adm-nav-item"
+            href="/admin/hackathons"
+            aria-current={active === "hackathons" ? "page" : undefined}
+          >
+            <CalendarDays /> Хакатоны
+          </Link>
+          <Link
+            className="adm-nav-item"
+            href="/admin/moderation"
+            aria-current={active === "moderation" ? "page" : undefined}
+          >
+            <MessageSquare /> Модерация
+          </Link>
         </nav>
         <div className="adm-sidebar-foot">
           <Link href="/user" className="adm-nav-item">
@@ -79,7 +92,15 @@ export function AdminFrame({
         <header className="adm-top">
           <div>
             <Boxes size={15} /> <Link href="/admin">Администрирование</Link> <ChevronRight size={13} />{" "}
-            <strong>{active ? catalog[active].title : "Обзор"}</strong>
+            <strong>
+              {active === "hackathons"
+                ? "Хакатоны"
+                : active === "moderation"
+                  ? "Модерация"
+                  : active
+                    ? catalog[active].title
+                    : "Обзор"}
+            </strong>
           </div>
           <Activity size={18} aria-hidden="true" />
         </header>

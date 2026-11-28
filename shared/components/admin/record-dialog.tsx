@@ -53,7 +53,7 @@ export function RecordDialog({
         setError(result.error)
         return
       }
-      await client.invalidateQueries({ queryKey: ["admin-catalog", kind] })
+      await client.invalidateQueries({ queryKey: ["admin-catalog"] })
       saved(operation === "delete" ? "Запись удалена." : "Изменения сохранены.")
     } catch {
       setError("Не удалось подтвердить результат. Обновите таблицу перед повтором.")
@@ -97,6 +97,22 @@ export function RecordDialog({
               Описание
               <textarea name="description" rows={4} defaultValue={row?.description ?? ""} />
             </label>
+            {kind === "projects" && (
+              <>
+                <label>
+                  Слоган
+                  <input name="slogan" maxLength={160} defaultValue={row?.slogan ?? ""} />
+                </label>
+                <label>
+                  Ссылка проекта
+                  <input name="projectUrl" type="url" defaultValue={row?.projectUrl ?? ""} />
+                </label>
+                <label>
+                  Ссылка на видео
+                  <input name="videoUrl" type="url" defaultValue={row?.videoUrl ?? ""} />
+                </label>
+              </>
+            )}
             {chooseRole && (
               <label>
                 Роль автора

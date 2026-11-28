@@ -25,6 +25,9 @@ export interface CatalogRow {
   ownerId: number
   username: string
   status?: ProjectStatus
+  slogan?: string | null
+  projectUrl?: string | null
+  videoUrl?: string | null
   converted?: boolean
   members?: number
 }

@@ -15,11 +15,13 @@ import { useAdminCatalog } from "@/services/admin-catalog.api"
 import { apiErrorMessage } from "@/services/api-error"
 import { catalog, shortDate, detailLabel, type Kind, int } from "@/shared/lib/admin-catalog"
 import { RecordDialog, type Editor } from "./record-dialog"
+import { statusLabels } from "@/shared/lib/project-display"
 
 export function CatalogTable({ kind, viewerId }: { kind: Kind; viewerId: number }) {
   const query = useAdminCatalog(kind)
   const [search, setSearch] = useState("")
   const [mine, setMine] = useState(false)
+  const [status, setStatus] = useState("")
   const [page, setPage] = useState(1)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [notice, setNotice] = useState("")
@@ -28,6 +30,7 @@ export function CatalogTable({ kind, viewerId }: { kind: Kind; viewerId: number 
   const filtered = rows.filter(
     (row) =>
       (!mine || row.ownerId === viewerId) &&
+      (!status || row.status === status) &&
       [row.name, row.username, String(row.id)].some((value) =>
         value.toLocaleLowerCase("ru").includes(term),
       ),
@@ -74,6 +77,24 @@ export function CatalogTable({ kind, viewerId }: { kind: Kind; viewerId: number 
               Мои записи
             </button>
           </div>
+          {kind === "projects" && (
+            <select
+              className="adm-btn"
+              aria-label="Фильтр статуса проекта"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Все статусы</option>
+              {Object.entries(statusLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
           <label className="adm-search">
             <Search size={16} />
             <input
@@ -136,14 +157,12 @@ export function CatalogTable({ kind, viewerId }: { kind: Kind; viewerId: number 
                           <small>#{row.id}</small>
                         </td>
                         <td>@{row.username}</td>
-                        <td>
-                          {shortDate(row.createdAt, true)}
-                        </td>
+                        <td>{shortDate(row.createdAt, true)}</td>
                         <td>
                           <span className="adm-pill">{detailLabel(row)}</span>
                         </td>
                         <td>
-                          {row.ownerId === viewerId ? (
+                          {kind === "projects" || row.ownerId === viewerId ? (
                             <div className="adm-controls">
                               <button
                                 className="adm-icon"
