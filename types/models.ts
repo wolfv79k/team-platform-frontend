@@ -287,6 +287,7 @@ export interface Hackathon {
   description: string | null
   startDate: string
   endDate: string
+  registrationDeadline: string
   location: string | null
   organizerUrl: string | null
 

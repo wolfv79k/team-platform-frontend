@@ -43,6 +43,25 @@ const ideas = [
 const communities = [
   { id: 1, name: "Сообщество проверки", description: "Сообщество из базы", creatorId: 1, createdAt: now, members: new Set([1]) },
 ]
+const teams = [
+  { id: 1, name: "Команда капитана", description: "Команда из API", captainId: 1, createdAt: now },
+  { id: 2, name: "Команда кандидата", description: null, captainId: 2, createdAt: now },
+]
+const future = (days) => new Date(Date.now() + days * 86400000).toISOString()
+const hackathons = [
+  { id: 1, name: "Хакатон проверки", description: "Событие из API", startDate: future(10), endDate: future(12), registrationDeadline: future(5), location: "Онлайн", organizerUrl: "https://example.test" },
+  { id: 2, name: "Завершённый хакатон", description: null, startDate: future(-10), endDate: future(-8), registrationDeadline: future(-12), location: null, organizerUrl: null },
+]
+const registrations = new Set()
+const posts = []
+const comments = []
+const notifications = [
+  { id: 1, recipientId: 1, entityId: 1, projectId: 1, type: "PROJECT_REQUEST", text: "Заявка на участие в проекте", isRead: false, createdAt: now },
+  { id: 2, recipientId: 2, entityId: 2, projectId: null, type: "PROJECT_INVITATION", text: "Приглашение в проект", isRead: false, createdAt: now },
+]
+let nextHackathonId = 3
+let nextPostId = 1
+let nextCommentId = 1
 let nextIdeaId = 2
 let nextCommunityId = 2
 let nextProjectId = 1
@@ -118,6 +137,11 @@ const server = createServer(async (req, res) => {
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
   const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}
+  const paginate = (items) => {
+    const page = Number(url.searchParams.get("page") || 1)
+    const limit = Math.min(Number(url.searchParams.get("limit") || 10), 50)
+    return { items: items.slice((page - 1) * limit, page * limit), page, limit, total: items.length }
+  }
   if (resource === "health") return send(200, { status: "ok" })
   if (resource === "skills") return send(200, skills)
   if (resource === "roles") return send(200, roles)
@@ -134,6 +158,49 @@ const server = createServer(async (req, res) => {
         (!url.searchParams.has("status") || item.status === url.searchParams.get("status")) &&
         (!url.searchParams.has("type") || item.type === url.searchParams.get("type")),
     )
+  if (resource === "teams" && id === "me" && method === "GET") {
+    return auth ? send(200, paginate(teams.filter(team => team.captainId === auth.id))) : fail(401, "Unauthorized")
+  }
+  if (resource === "hackathons") {
+    if (!id && method === "GET") return send(200, paginate([...hackathons].sort((a,b) => a.startDate.localeCompare(b.startDate))))
+    if (!id && method === "POST") {
+      if (!auth) return fail(401, "Unauthorized")
+      if (auth.role !== "ADMIN") return fail(403, "Forbidden")
+      const { name, description, location, organizerUrl, startDate, endDate, registrationDeadline } = body
+      if (!name || !startDate || !endDate || !registrationDeadline || Date.parse(endDate) <= Date.parse(startDate) || Date.parse(registrationDeadline) > Date.parse(startDate)) return fail(400, "Некорректные даты")
+      const item = { id: nextHackathonId++, name, description: description ?? null, location: location ?? null, organizerUrl: organizerUrl ?? null, startDate, endDate, registrationDeadline }
+      hackathons.push(item)
+      return send(201, item)
+    }
+    const item = hackathons.find(event => event.id === Number(id))
+    if (!item) return fail(404, "Хакатон не найден")
+    if (!sub && method === "GET") return send(200, item)
+    if (sub === "teams" && method === "PUT") {
+      if (!auth) return fail(401, "Unauthorized")
+      const team = teams.find(team => team.id === Number(arg))
+      if (!team) return fail(404, "Команда не найдена")
+      if (team.captainId !== auth.id) return fail(403, "Зарегистрировать команду может только её капитан")
+      const key = `${item.id}:${team.id}`
+      if (registrations.has(key)) return fail(409, "Вы уже записаны на этот хакатон")
+      if (Date.parse(item.registrationDeadline) <= Date.now()) return fail(409, "Регистрация на хакатон закрыта")
+      registrations.add(key)
+      return send(204)
+    }
+  }
+  if (resource === "notifications") {
+    if (!auth) return fail(401, "Unauthorized")
+    if (!id && method === "GET") return send(200, paginate(notifications.filter(item =>
+      item.recipientId === auth.id && (!url.searchParams.has("isRead") || String(item.isRead) === url.searchParams.get("isRead")))))
+    if (sub === "read" && method === "PATCH") {
+      const item = notifications.find(item => item.id === Number(id) && item.recipientId === auth.id)
+      if (!item) return fail(404, "Уведомление не найдено")
+      item.isRead = true
+      return send(204)
+    }
+  }
+  if (resource === "users" && id === "me" && sub === "projects" && method === "GET") {
+    return auth ? send(200, paginate(projects.filter(project => project.authorId === auth.id || project.projectMembers.some(member => member.userId === auth.id)))) : fail(401, "Unauthorized")
+  }
   const projectView = (project) => ({
     id: project.id,
     name: project.name,
@@ -171,13 +238,24 @@ const server = createServer(async (req, res) => {
     const user = users.find((user) => user.username === id)
     return user ? send(200, profile(user)) : fail(404, "User not found")
   }
-  const paginate = (items) => {
-    const page = Number(url.searchParams.get("page") || 1)
-    const limit = Math.min(Number(url.searchParams.get("limit") || 10), 50)
-    return { items: items.slice((page - 1) * limit, page * limit), page, limit, total: items.length }
-  }
   const ideaView = (idea) => ({ ...idea, project: projects.find((project) => project.id === idea.projectId) ?? null })
   const communityView = ({ members, ...community }) => ({ ...community, creator: users.find((user) => user.id === community.creatorId), membersCount: members.size })
+  const contentView = (item) => ({ ...item, author: users.find(user => user.id === item.authorId) })
+  function deletePost(post) {
+    posts.splice(posts.indexOf(post), 1)
+    for (let i = comments.length - 1; i >= 0; i--) if (comments[i].postId === post.id) comments.splice(i, 1)
+  }
+  if (resource === "admin" && id === "communities" && method === "DELETE") {
+    if (!auth || auth.role !== "ADMIN") return fail(403, "Forbidden")
+    const post = posts.find(item => item.communityId === Number(segments[3]) && item.id === Number(segments[5]))
+    if (!post) return fail(404, "Пост не найден")
+    if (segments[6] === "comments") {
+      const comment = comments.find(item => item.id === Number(segments[7]) && item.postId === post.id)
+      if (!comment) return fail(404, "Комментарий не найден")
+      comments.splice(comments.indexOf(comment), 1)
+    } else deletePost(post)
+    return send(204)
+  }
   if (resource === "ideas" && !id && method === "GET")
     return send(200, paginate(ideas.map(ideaView)))
   if (resource === "ideas" && !id && method === "POST") {
@@ -227,6 +305,40 @@ const server = createServer(async (req, res) => {
     const community = communities.find((item) => item.id === Number(id))
     if (!community) return fail(404, "Сообщество не найден")
     if (!sub && method === "GET") return send(200, communityView(community))
+    if (sub === "posts") {
+      if (!arg && method === "GET") return send(200, paginate(posts.filter(post => post.communityId === community.id).map(contentView)))
+      if (!arg && method === "POST") {
+        if (!auth) return fail(401, "Unauthorized")
+        if (!community.members.has(auth.id)) return fail(403, "Публиковать посты могут только участники сообщества")
+        if (!body.text?.trim()) return fail(400, "Укажите текст")
+        const post = { id: nextPostId++, communityId: community.id, authorId: auth.id, title: body.title ?? null, text: body.text, imageUrl: null, createdAt: new Date().toISOString() }
+        posts.unshift(post)
+        return send(201, contentView(post))
+      }
+      const post = posts.find(item => item.communityId === community.id && item.id === Number(arg))
+      if (!post) return fail(404, "Пост не найден")
+      if (segments[5] === "comments" && method === "GET") return send(200, paginate(comments.filter(item => item.postId === post.id).map(contentView)))
+      if (!auth) return fail(401, "Unauthorized")
+      if (segments[5] === "comments" && method === "POST") {
+        if (!community.members.has(auth.id)) return fail(403, "Комментировать могут только участники сообщества")
+        if (!body.text?.trim()) return fail(400, "Укажите текст")
+        const comment = { id: nextCommentId++, postId: post.id, authorId: auth.id, text: body.text, createdAt: new Date().toISOString() }
+        comments.push(comment)
+        return send(201, contentView(comment))
+      }
+      if (method === "DELETE") {
+        if (segments[5] === "comments") {
+          const comment = comments.find(item => item.postId === post.id && item.id === Number(segments[6]))
+          if (!comment) return fail(404, "Комментарий не найден")
+          if (comment.authorId !== auth.id && community.creatorId !== auth.id) return fail(403, "Forbidden")
+          comments.splice(comments.indexOf(comment), 1)
+        } else {
+          if (post.authorId !== auth.id && community.creatorId !== auth.id) return fail(403, "Forbidden")
+          deletePost(post)
+        }
+        return send(204)
+      }
+    }
     if (!auth) return fail(401, "Unauthorized")
     if (sub === "members" && arg === "me") {
       if (method === "PUT") { community.members.add(auth.id); return send(204) }

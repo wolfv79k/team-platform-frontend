@@ -109,7 +109,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             headers: { "X-Internal-Secret": internalSecret },
             timeout: 75_000,
           },
-        ).catch(() => { throw new Error('Could not exchange the GitHub account') })
+        ).catch((error: unknown) => {
+          if (axios.isAxiosError(error)) {
+            const status = error.response?.status
+            const message = error.response?.data?.error
+            // Only log known error categories, never OAuth credentials, tokens or Axios request config.
+            if (status === 503 && message === "Сессии временно недоступны") {
+              throw new Error("TeamPlatform OAuth: backend session configuration unavailable (HTTP 503). Check JWT_REFRESH_SECRET.")
+            }
+            if (status === 401) {
+              throw new Error("TeamPlatform OAuth: backend rejected the internal authorization (HTTP 401).")
+            }
+            if (status) throw new Error(`TeamPlatform OAuth: backend exchange failed (HTTP ${status}).`)
+            if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+              throw new Error("TeamPlatform OAuth: backend request timed out.")
+            }
+            throw new Error("TeamPlatform OAuth: could not reach the backend.")
+          }
+          throw new Error("TeamPlatform OAuth: unexpected exchange failure.")
+        })
         if (!data.token || !data.user?.username) throw new Error("Invalid TeamPlatform OAuth response")
         token.accessToken = data.token
         token.appUser = data.user

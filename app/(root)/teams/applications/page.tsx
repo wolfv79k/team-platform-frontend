@@ -1,5 +1,5 @@
-import TeamApplications from "@/shared/components/shared/catalog/team-applications"
+import { redirect } from "next/navigation"
 
 export default function Page() {
-  return <TeamApplications />
+  redirect("/teams")
 }

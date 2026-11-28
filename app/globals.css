@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 body {
+  font-family: var(--font-plus-jakarta);
   font-weight: 400;
 }
 
@@ -76,6 +77,8 @@ body {
 }
 
 :root {
+  --font-sans: "TeamPlatform Inter", Arial, sans-serif;
+  --font-plus-jakarta: "TeamPlatform Plus Jakarta Sans", "TeamPlatform Inter", Arial, sans-serif;
   --verification-surface: #f8f8fa;
   --verification-surface-raised: #fdfdfe;
   --verification-input: #f3f3f6;
@@ -182,6 +185,14 @@ body {
   --text-heading-large: 27px;
   --color-typescript: #3178c6;
   --color-account-stroke-light: #aaa5a0;
+}
+
+@font-face {
+  font-family: "TeamPlatform Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
 }
 
 @font-face {

@@ -5,7 +5,7 @@ import "@/app/styles/catalog-details.css"
 import Link from "next/link"
 import { ArrowUpRight, ChevronDown, Plus, Search, Users } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useProjects, useSkills, useRoles } from "@/shared/lib/project-queries"
+import { useProjects, useMyProjects, useSkills, useRoles } from "@/shared/lib/project-queries"
 import { httpUrl, loginUrl, statusLabels, statusTone } from "@/shared/lib/project-display"
 import { ProjectStatus } from "@/types/enums"
 import type { ProjectListItem } from "@/types/api"
@@ -58,6 +58,7 @@ export function RealProjectCard({ project }: { project: ProjectListItem }) {
 
 export default function ProjectCatalog() {
   const viewer = useViewer()
+  const [mine, setMine] = useState(false)
   const [status, setStatus] = useState<ProjectStatus | "">("")
   const [input, setInput] = useState("")
   const [search, setSearch] = useState("")
@@ -73,14 +74,19 @@ export default function ProjectCatalog() {
     }, 300)
     return () => clearTimeout(timer)
   }, [input])
-  const projects = useProjects({
-    status: status || undefined,
-    search: search || undefined,
-    skillId: skillId ? Number(skillId) : undefined,
-    roleId: roleId ? Number(roleId) : undefined,
-    page,
-    limit: 12,
-  })
+  const publicProjects = useProjects(
+    {
+      status: status || undefined,
+      search: search || undefined,
+      skillId: skillId ? Number(skillId) : undefined,
+      roleId: roleId ? Number(roleId) : undefined,
+      page,
+      limit: 12,
+    },
+    !mine,
+  )
+  const ownProjects = useMyProjects(viewer?.id, { page, limit: 12 }, mine)
+  const projects = mine ? ownProjects : publicProjects
   const totalPages = Math.max(
     1,
     Math.ceil((projects.data?.total ?? 0) / (projects.data?.limit ?? 12)),
@@ -99,17 +105,19 @@ export default function ProjectCatalog() {
         <h1>Проекты</h1>
         <p>Найди проект, в котором пригодятся твои навыки.</p>
         <div className="catalog-actions flex-wrap">
-          <label className="searchbox">
-            <Icon icon={Search} />
-            <input
-              id="catalog-search"
-              type="search"
-              aria-label="Поиск по проектам"
-              placeholder="Поиск по проектам"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-            />
-          </label>
+          {!mine && (
+            <label className="searchbox">
+              <Icon icon={Search} />
+              <input
+                id="catalog-search"
+                type="search"
+                aria-label="Поиск по проектам"
+                placeholder="Поиск по проектам"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+              />
+            </label>
+          )}
           <Link className="btn primary" href={viewer ? "/projects/new" : loginUrl("/projects/new")}>
             <Icon icon={Plus} />
             Создать проект
@@ -120,73 +128,103 @@ export default function ProjectCatalog() {
             </Link>
           )}
         </div>
-        <div className="catalog-actions flex-wrap mt-3">
-          <div className="select-wrap">
-            <select
-              aria-label="Технология"
-              value={skillId}
-              onChange={(e) => {
-                setSkillId(e.target.value)
-                setPage(1)
-              }}
-              disabled={skills.isPending}
-            >
-              <option value="">Все технологии</option>
-              {skills.data?.map((skill) => (
-                <option key={skill.id} value={skill.id}>
-                  {skill.name}
-                </option>
-              ))}
-            </select>
-            <Icon icon={ChevronDown} />
-          </div>
-          <div className="select-wrap">
-            <select
-              aria-label="Открытая роль"
-              value={roleId}
-              onChange={(e) => {
-                setRoleId(e.target.value)
-                setPage(1)
-              }}
-              disabled={roles.isPending}
-            >
-              <option value="">Все роли</option>
-              {roles.data?.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-            <Icon icon={ChevronDown} />
-          </div>
-          {(skills.isError || roles.isError) && (
-            <button
-              className="btn quiet small"
-              onClick={() => {
-                void skills.refetch()
-                void roles.refetch()
-              }}
-            >
-              Повторить загрузку фильтров
-            </button>
-          )}
-        </div>
-        <div className="catalog-filters" aria-label="Фильтры по статусу">
-          {["", ...Object.values(ProjectStatus)].map((value) => (
+        {viewer && (
+          <div className="catalog-filters" aria-label="Разделы проектов">
             <button
               type="button"
-              className={`filter ${status === value ? "active" : ""}`}
-              key={value}
-              aria-pressed={status === value}
+              className={`filter${!mine ? " active" : ""}`}
+              aria-pressed={!mine}
               onClick={() => {
-                setStatus(value as ProjectStatus | "")
+                setMine(false)
                 setPage(1)
               }}
             >
-              {value ? statusLabels[value as ProjectStatus] : "Все проекты"}
+              Каталог
             </button>
-          ))}
-        </div>
+            <button
+              type="button"
+              className={`filter${mine ? " active" : ""}`}
+              aria-pressed={mine}
+              onClick={() => {
+                setMine(true)
+                setPage(1)
+              }}
+            >
+              Мои проекты
+            </button>
+          </div>
+        )}
+        {!mine && (
+          <>
+            <div className="catalog-actions flex-wrap mt-3">
+              <div className="select-wrap">
+                <select
+                  aria-label="Технология"
+                  value={skillId}
+                  onChange={(e) => {
+                    setSkillId(e.target.value)
+                    setPage(1)
+                  }}
+                  disabled={skills.isPending}
+                >
+                  <option value="">Все технологии</option>
+                  {skills.data?.map((skill) => (
+                    <option key={skill.id} value={skill.id}>
+                      {skill.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon icon={ChevronDown} />
+              </div>
+              <div className="select-wrap">
+                <select
+                  aria-label="Открытая роль"
+                  value={roleId}
+                  onChange={(e) => {
+                    setRoleId(e.target.value)
+                    setPage(1)
+                  }}
+                  disabled={roles.isPending}
+                >
+                  <option value="">Все роли</option>
+                  {roles.data?.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon icon={ChevronDown} />
+              </div>
+              {(skills.isError || roles.isError) && (
+                <button
+                  className="btn quiet small"
+                  onClick={() => {
+                    void skills.refetch()
+                    void roles.refetch()
+                  }}
+                >
+                  Повторить загрузку фильтров
+                </button>
+              )}
+            </div>
+            <div className="catalog-filters" aria-label="Фильтры по статусу">
+              {["", ...Object.values(ProjectStatus)].map((value) => (
+                <button
+                  type="button"
+                  className={`filter ${status === value ? "active" : ""}`}
+                  key={value}
+                  aria-pressed={status === value}
+                  onClick={() => {
+                    setStatus(value as ProjectStatus | "")
+                    setPage(1)
+                  }}
+                >
+                  {value ? statusLabels[value as ProjectStatus] : "Все проекты"}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </section>
       <section className="catalog-list project-catalog" aria-live="polite">
         {projects.isPending ? (
@@ -231,11 +269,19 @@ export default function ProjectCatalog() {
         ) : (
           <div className="empty-tab">
             <Icon icon={Search} />
-            <h2>Ничего не найдено</h2>
-            <p>Попробуй другой запрос или фильтры.</p>
-            <button className="btn secondary" onClick={reset}>
-              Сбросить фильтры
-            </button>
+            <h2>{mine ? "У тебя пока нет проектов" : "Ничего не найдено"}</h2>
+            {mine ? (
+              <Link href="/projects/new" className="btn primary">
+                Создать проект
+              </Link>
+            ) : (
+              <>
+                <p>Попробуй другой запрос или фильтры.</p>
+                <button className="btn secondary" onClick={reset}>
+                  Сбросить фильтры
+                </button>
+              </>
+            )}
             {page > 1 && (
               <button className="btn quiet" onClick={() => setPage(1)}>
                 На первую страницу

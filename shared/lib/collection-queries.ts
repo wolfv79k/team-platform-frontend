@@ -18,7 +18,7 @@ export function useCollectionDetail(kind: CollectionKind, id?: number) {
   })
 }
 
-/** Backend supports pagination only for ideas and has no ownership filter for communities. */
+/** Collect every page when the API does not offer the filter required by the UI. */
 export async function allCollectionPages<T extends { id: number }>(
   fetchPage: (params: PageParams) => Promise<PageResponse<T>>,
 ): Promise<PageResponse<T>> {

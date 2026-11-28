@@ -1,4 +1,5 @@
-import { notFound, redirect } from "next/navigation"
+import { notFound } from "next/navigation"
+import { CommunityPostPage } from "@/shared/components/shared/catalog/community-posts"
 import { parseProjectId } from "@/shared/lib/project-display"
 
 export default async function Page({
@@ -8,6 +9,7 @@ export default async function Page({
 }) {
   const { id, postId } = await params
   const communityId = parseProjectId(id)
-  if (!communityId || !parseProjectId(postId)) notFound()
-  redirect(`/communities/${communityId}`)
+  const idOfPost = parseProjectId(postId)
+  if (!communityId || !idOfPost) notFound()
+  return <CommunityPostPage id={communityId} postId={idOfPost} />
 }

@@ -11,6 +11,11 @@ import type {
   Role,
   Skill,
   User,
+  Post,
+  Comment,
+  Notification,
+  Team,
+  Hackathon,
 } from "./models"
 
 export interface PageParams {
@@ -27,7 +32,16 @@ export interface PageResponse<T> {
 /** Public relations are deliberately not typed as the private account response. */
 export type PublicUser = Pick<
   User,
-  "id" | "username" | "name" | "avatarUrl" | "bio" | "createdAt" | "role" | "locationId" | "websiteUrl" | "resumeUrl"
+  | "id"
+  | "username"
+  | "name"
+  | "avatarUrl"
+  | "bio"
+  | "createdAt"
+  | "role"
+  | "locationId"
+  | "websiteUrl"
+  | "resumeUrl"
 >
 export type ProjectSkillView = ProjectSkill & { skill: Skill }
 export type ProjectRoleView = ProjectOpenRole & { role: Role }
@@ -56,10 +70,15 @@ export type ProjectApplicationView = Omit<ProjectApplication, "project" | "user"
   user: PublicUser
   role: Role
 }
-export type IdeaView = Omit<Idea, "author" | "project"> & { author: PublicUser; project: ProjectRecord | null }
+export type IdeaView = Omit<Idea, "author" | "project"> & {
+  author: PublicUser
+  project: ProjectRecord | null
+}
 type CommunityRecord = Omit<Community, "creator" | "communityMembers" | "posts">
 export type CommunityView = CommunityRecord & { creator: PublicUser; membersCount: number }
-export type CreatedCommunity = CommunityRecord & { communityMembers: (Omit<CommunityMember, "user" | "community"> & { user: PublicUser })[] }
+export type CreatedCommunity = CommunityRecord & {
+  communityMembers: (Omit<CommunityMember, "user" | "community"> & { user: PublicUser })[]
+}
 export interface ProjectFilters extends PageParams {
   status?: ProjectStatus
   skillId?: number
@@ -80,3 +99,20 @@ export interface CreateProjectInput extends ProjectFields {
 export type UpdateProjectInput = Partial<ProjectFields> & { status?: ProjectStatus }
 export type SetSkillInput = { skillLevel: SkillLevel }
 export type SetRoleInput = { slots: number }
+
+export type CommunityPostView = Omit<Post, "author" | "community" | "comments"> & {
+  author: PublicUser
+}
+export type PostCommentView = Omit<Comment, "author" | "post"> & { author: PublicUser }
+export type CreatePostInput = { text: string; title?: string }
+export type TeamSummary = Pick<Team, "id" | "name" | "description" | "captainId" | "createdAt">
+export type HackathonView = Omit<Hackathon, "hackathonTeams">
+export type CreateHackathonInput = Pick<
+  Hackathon,
+  "name" | "startDate" | "endDate" | "registrationDeadline"
+> & {
+  description?: string
+  location?: string
+  organizerUrl?: string
+}
+export type NotificationView = Omit<Notification, "recipient"> & { projectId: number | null }

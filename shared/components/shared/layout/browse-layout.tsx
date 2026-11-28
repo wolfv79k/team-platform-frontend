@@ -4,11 +4,11 @@ import "@/app/styles/browse-layout.css"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowLeft, Bell, Globe } from "lucide-react"
-import { useState } from "react"
+import { ArrowLeft, Globe } from "lucide-react"
 import ThemeButton from "./theme-button"
 import { ProfileAvatar } from "@/shared/components/shared/profile/profile-media"
 import { useViewer } from "./viewer-provider"
+import NotificationButton from "./notification-button"
 
 import { sections } from "@/shared/lib/site-sections"
 
@@ -32,7 +32,6 @@ export function BrowseLayout({
 }) {
   const pathname = usePathname()
   const viewer = useViewer()
-  const [notifications, setNotifications] = useState(false)
   const navigation = sections.map(({ href, label, Icon }) => {
     const active = pathname === href || pathname.startsWith(href + "/")
     return (
@@ -80,16 +79,7 @@ export function BrowseLayout({
               <ThemeButton compact className="icon-btn lg:hidden!" />
               {viewer ? (
                 <>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label="Уведомления"
-                    onClick={() => setNotifications(true)}
-                  >
-                    <span className="icon">
-                      <Bell strokeWidth={1.65} />
-                    </span>
-                  </button>
+                  <NotificationButton />
                   <Link href="/user" className="my-account-link" aria-label="Мой профиль">
                     <ProfileAvatar name={viewer.name} url={viewer.avatarUrl} size={28} />
                     <span className="account-label">Мой профиль</span>
@@ -113,19 +103,6 @@ export function BrowseLayout({
       <nav className="mobile-nav" aria-label="Основная навигация">
         {navigation}
       </nav>
-      {notifications && (
-        <dialog
-          open
-          aria-label="Уведомления"
-          className="dialog fixed top-1/2 left-1/2 z-[100] -translate-x-1/2 -translate-y-1/2"
-        >
-          <h2>Уведомления</h2>
-          <p>Новых уведомлений нет.</p>
-          <button type="button" className="btn secondary" onClick={() => setNotifications(false)}>
-            Закрыть
-          </button>
-        </dialog>
-      )}
     </div>
   )
 }

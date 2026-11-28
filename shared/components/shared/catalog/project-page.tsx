@@ -27,12 +27,12 @@ import {
 } from "./project-management"
 import { ProjectStatus } from "@/types/enums"
 
-export default function ProjectPage({ id }: { id: number }) {
+export default function ProjectPage({ id, initialTab = "about" }: { id: number; initialTab?: string }) {
   const viewer = useViewer()
   const query = useProject(id)
   const queryClient = useQueryClient()
   const router = useRouter()
-  const [tab, setTab] = useState("about")
+  const [tab, setTab] = useState(initialTab)
   const remove = useProjectMutation(() => projectsApi.remove(id))
   const changeStatus = useProjectMutation(async (status: ProjectStatus) => {
     const updated = await projectsApi.updateStatus(id, status)

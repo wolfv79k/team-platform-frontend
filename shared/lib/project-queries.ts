@@ -2,11 +2,13 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query"
 import { projectsApi } from "@/services/projects.api"
 import { applicationsApi, type ApplicationFilters } from "@/services/applications.api"
 import { dictionariesApi } from "@/services/dictionaries.api"
-import type { ProjectFilters } from "@/types/api"
+import type { PageParams, ProjectFilters } from "@/types/api"
 
 export const projectKeys = {
   all: ["projects"] as const,
   list: (filters: ProjectFilters) => ["projects", "list", filters] as const,
+  mine: (viewerId: number | undefined, filters: PageParams) =>
+    ["projects", "mine", viewerId, filters] as const,
   detail: (id: number) => ["projects", "detail", id] as const,
 }
 export const applicationKeys = {
@@ -15,8 +17,18 @@ export const applicationKeys = {
   project: (id: number, filters?: ApplicationFilters) =>
     ["applications", "project", id, filters ?? {}] as const,
 }
-export const useProjects = (filters: ProjectFilters) =>
-  useQuery({ queryKey: projectKeys.list(filters), queryFn: () => projectsApi.list(filters) })
+export const useProjects = (filters: ProjectFilters, enabled = true) =>
+  useQuery({
+    queryKey: projectKeys.list(filters),
+    queryFn: ({ signal }) => projectsApi.list(filters, signal),
+    enabled,
+  })
+export const useMyProjects = (viewerId: number | undefined, filters: PageParams, enabled = true) =>
+  useQuery({
+    queryKey: projectKeys.mine(viewerId, filters),
+    queryFn: ({ signal }) => projectsApi.mine(filters, signal),
+    enabled: !!viewerId && enabled,
+  })
 export const useProject = (id: number) =>
   useQuery({ queryKey: projectKeys.detail(id), queryFn: () => projectsApi.get(id) })
 export const useSkills = (enabled = true) =>
@@ -62,6 +74,7 @@ export function useProjectMutation<TVariables, TData>(
         client.invalidateQueries({ queryKey: projectKeys.all }),
         client.invalidateQueries({ queryKey: applicationKeys.all }),
         client.invalidateQueries({ queryKey: ["ideas"] }),
+        client.invalidateQueries({ queryKey: ["notifications"] }),
       ])
     },
   })

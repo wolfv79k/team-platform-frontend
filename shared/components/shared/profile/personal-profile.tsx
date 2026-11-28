@@ -21,6 +21,7 @@ import { levelLabels } from "@/shared/lib/project-display"
 import type { SkillLevel } from "@/types/enums"
 import { GithubConnectButton, GithubConnectionNotice } from "./github-connect-button"
 import GithubPortfolio from "./github-portfolio"
+import NotificationButton from "../layout/notification-button"
 
 const tabs = [
   { key: "portfolio", label: "Портфолио", href: OWN_PROFILE_PATH },
@@ -93,13 +94,16 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             <span className="truncate">{username}</span>
             <ProfileIcon file="chevron.svg" size={13} />
           </div>
-          <Link
-            href={PROFILE_SETTINGS_PATH}
-            className={`${actionClass} min-h-8 shrink-0 px-[11px] py-[5px] text-compact`}
-          >
-            <ProfileIcon file="edit.svg" size={16} />
-            Редактирование
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <NotificationButton className="rounded-lg border border-account-stroke bg-account-panel hover:bg-account-interaction" />
+            <Link
+              href={PROFILE_SETTINGS_PATH}
+              className={`${actionClass} min-h-8 shrink-0 px-[11px] py-[5px] text-compact`}
+            >
+              <ProfileIcon file="edit.svg" size={16} />
+              Редактирование
+            </Link>
+          </div>
         </header>
 
         <section className="personal-profile-hero flex flex-col items-center px-5 pt-9 text-center sm:px-10">
@@ -242,8 +246,12 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             <>
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-section font-semibold">Проекты</h2>
-                <Link href="/projects/new" className={`${actionClass} min-h-8 px-3 py-1.5 text-compact`}>
-                  <ProfileIcon file="plus.svg" size={14} />Создать проект
+                <Link
+                  href="/projects/new"
+                  className={`${actionClass} min-h-8 px-3 py-1.5 text-compact`}
+                >
+                  <ProfileIcon file="plus.svg" size={14} />
+                  Создать проект
                 </Link>
               </div>
               {projects.length > 0 ? (
@@ -254,7 +262,9 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
                       className="rounded-xl border border-account-stroke bg-account-panel p-4"
                     >
                       <h3 className="text-body-large font-semibold [overflow-wrap:anywhere]">
-                        <Link href={`/projects/${project.id}`} className="hover:text-account-link">{project.name}</Link>
+                        <Link href={`/projects/${project.id}`} className="hover:text-account-link">
+                          {project.name}
+                        </Link>
                       </h3>
                       {project.slogan && (
                         <p className="mt-2 text-xs text-account-copy [overflow-wrap:anywhere]">
@@ -291,8 +301,11 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             <>
               <h2 className="text-section font-semibold">Посты</h2>
               <p className="mt-2 text-sm text-account-subtle">
-                Здесь будут публикации пользователя.
+                  Публикации создаются в сообществах. Список постов в профиле пока недоступен.
               </p>
+                <Link href="/communities" className={`${actionClass} mt-4 inline-flex px-3 py-2 text-compact`}>
+                  Открыть сообщества
+                </Link>
             </>
           )}
         </section>

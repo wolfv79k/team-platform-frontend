@@ -1,5 +1,5 @@
-import TeamCatalog from "@/shared/components/shared/catalog/team-catalog"
+import MyTeams from "@/shared/components/shared/catalog/my-teams"
 
 export default function Page() {
-  return <TeamCatalog />
+  return <MyTeams />
 }

@@ -5,6 +5,7 @@ import type {
   CreateProjectInput,
   CreatedProject,
   PageResponse,
+  PageParams,
   ProjectDetail,
   ProjectFilters,
   ProjectListItem,
@@ -20,6 +21,13 @@ const p = apiEndpoints.projects
 export const projectsApi = {
   list: async (params: ProjectFilters = {}, signal?: AbortSignal) =>
     (await apiClient.get<PageResponse<ProjectListItem>>(p.list, { params, signal })).data,
+  mine: async (params: PageParams = {}, signal?: AbortSignal) =>
+    (
+      await apiClient.get<PageResponse<ProjectListItem>>(apiEndpoints.users.projects, {
+        params,
+        signal,
+      })
+    ).data,
   get: async (id: number) => (await apiClient.get<ProjectDetail>(p.detail(id))).data,
   create: async (input: CreateProjectInput) =>
     (await apiClient.post<CreatedProject>(p.list, input)).data,

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import {
   Activity,
+  CalendarDays,
   ArrowUpRight,
   Boxes,
   ChevronRight,
@@ -53,6 +54,8 @@ export function AdminFrame({
               </Link>
             )
           })}
+          <Link className="adm-nav-item" href="/events"><CalendarDays /> Хакатоны</Link>
+          <Link className="adm-nav-item" href="/communities"><UsersRound /> Модерация публикаций</Link>
         </nav>
         <div className="adm-sidebar-foot">
           <Link href="/user" className="adm-nav-item">

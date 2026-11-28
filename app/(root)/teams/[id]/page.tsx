@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation"
-import TeamPage from "@/shared/components/shared/catalog/team-page"
+import MyTeams from "@/shared/components/shared/catalog/my-teams"
 import { parseProjectId } from "@/shared/lib/project-display"
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const id = parseProjectId((await params).id)
   if (!id) notFound()
-  return <TeamPage id={id} />
+  return <MyTeams id={id} />
 }

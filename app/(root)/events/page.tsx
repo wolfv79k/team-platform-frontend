@@ -1,5 +1,5 @@
-import Catalog from "@/shared/components/shared/catalog/catalog"
+import { HackathonCatalog } from "@/shared/components/shared/catalog/hackathon-pages"
 
 export default function Page() {
-  return <Catalog kind="events" />
+  return <HackathonCatalog />
 }

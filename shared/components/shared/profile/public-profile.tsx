@@ -200,6 +200,8 @@ export default function PublicProfile({
           <div className="empty-tab">
             <Icon icon={MessageCircle} />
             <h2>Публикации пока недоступны</h2>
+              <p>Посты участников можно читать в сообществах.</p>
+              <Link href="/communities" className="btn secondary">Открыть сообщества</Link>
           </div>
         ))}
     </article>

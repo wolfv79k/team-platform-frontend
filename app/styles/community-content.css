@@ -1,0 +1,90 @@
+.content-section-heading,
+.content-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.content-section-heading h2 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.community-post-list,
+.comment-list {
+  display: grid;
+  gap: 12px;
+}
+.community-post-card,
+.comment-row {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.comment-row {
+  padding: 14px;
+}
+.content-byline,
+.content-byline a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.content-byline {
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.content-byline time {
+  color: var(--muted);
+  font-size: 11px;
+}
+.content-byline strong {
+  overflow-wrap: anywhere;
+}
+.community-post-card h3 {
+  font-size: 16px;
+}
+.community-post-card h1 {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.community-post-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.community-post-card .community-post-text {
+  margin-top: 9px;
+}
+.post-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.community-post-photo {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.community-post-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--link) !important;
+  font-size: 12px;
+  margin-top: 14px;
+  font-weight: 550;
+}
+.community-comments textarea {
+  min-height: 85px;
+}

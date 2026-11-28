@@ -22,6 +22,7 @@ import {
 import { loginUrl } from "@/shared/lib/project-display"
 import type { CommunityView, IdeaView, PublicUser } from "@/types/api"
 import { Tag } from "./catalog-tags"
+import { CommunityPosts } from "./community-posts"
 
 function Author({ user, label }: { user: PublicUser; label: string }) {
   const name = user.name || user.username
@@ -239,10 +240,7 @@ function CommunityDetail({ community }: { community: CommunityView }) {
           <OwnerActions kind="communities" id={community.id} name={community.name} />
         </section>
       )}
-      <section className="entity-section">
-        <h2>Публикации</h2>
-        <p className="reading">Публикации появятся после подключения API постов и комментариев.</p>
-      </section>
+      <CommunityPosts community={community} />
     </article>
   )
 }

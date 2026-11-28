@@ -2,6 +2,8 @@ const project = (id: number) => `/api/projects/${id}`
 const idea = (id: number) => `/api/ideas/${id}`
 const community = (id: number) => `/api/communities/${id}`
 const application = (id: number) => `/api/applications/${id}`
+const post = (communityId: number, postId: number) => `${community(communityId)}/posts/${postId}`
+const hackathon = (id: number) => `/api/hackathons/${id}`
 
 /** Routes implemented by the current backend. */
 export const apiEndpoints = {
@@ -23,6 +25,7 @@ export const apiEndpoints = {
     avatar: "/api/users/me/avatar",
     skill: (skillId: number) => `/api/users/me/skills/${skillId}`,
     social: (platform: string) => `/api/users/me/socials/${encodeURIComponent(platform)}`,
+    projects: "/api/users/me/projects",
   },
   projects: {
     list: "/api/projects",
@@ -48,5 +51,25 @@ export const apiEndpoints = {
     list: "/api/communities",
     detail: community,
     membership: (id: number) => `${community(id)}/members/me`,
+    posts: (id: number) => `${community(id)}/posts`,
+    post,
+    comments: (id: number, postId: number) => `${post(id, postId)}/comments`,
+    comment: (id: number, postId: number, commentId: number) =>
+      `${post(id, postId)}/comments/${commentId}`,
+  },
+  teams: { mine: "/api/teams/me" },
+  hackathons: {
+    list: "/api/hackathons",
+    detail: hackathon,
+    register: (id: number, teamId: number) => `${hackathon(id)}/teams/${teamId}`,
+  },
+  notifications: {
+    list: "/api/notifications",
+    read: (id: number) => `/api/notifications/${id}/read`,
+  },
+  admin: {
+    post: (id: number, postId: number) => `/api/admin/communities/${id}/posts/${postId}`,
+    comment: (id: number, postId: number, commentId: number) =>
+      `/api/admin/communities/${id}/posts/${postId}/comments/${commentId}`,
   },
 } as const
