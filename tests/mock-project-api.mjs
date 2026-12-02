@@ -1,5 +1,6 @@
 // Local, disposable contract fixture. It never connects to the deployed API or DB.
 import { createServer } from "node:http"
+import { randomUUID } from "node:crypto"
 
 const now = "2026-11-21T12:00:00.000Z"
 const makeUser = (id, username, name) => ({
@@ -17,6 +18,23 @@ const users = [makeUser(1, "owner", "Автор"), makeUser(2, "applicant", "К�
 users.push({ ...makeUser(3, "moderator", "Администратор"), role: "ADMIN" })
 const temporaryAdmin = { ...makeUser(4, "temporary_admin", "Временный администратор"), role: "ADMIN" }
 users.push(temporaryAdmin)
+const sessionUser = { ...makeUser(5, "session_test", "Проверка сессии"), role: "ADMIN" }
+users.push(sessionUser)
+const refreshSessions = new Map()
+const accessTokens = new Map()
+let refreshRequests = 0
+let logoutRequests = 0
+let refreshUnavailable = false
+
+function issueTokens(session, lifetime) {
+  const token = randomUUID()
+  const refreshToken = randomUUID()
+  const expiresAt = Date.now() + lifetime
+  session.refreshToken = refreshToken
+  refreshSessions.set(refreshToken, session)
+  accessTokens.set(token, expiresAt)
+  return { token, refreshToken, accessTokenExpiresAt: new Date(expiresAt).toISOString() }
+}
 const skills = [
   { id: 1, name: "React" },
   { id: 2, name: "TypeScript" },
@@ -119,10 +137,17 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost")
   const segments = url.pathname.split("/").filter(Boolean)
   const [, resource, id, sub, arg] = segments
-  const auth = users.find((user) => req.headers.authorization === `Bearer mock-${user.id}`)
+  const accessToken = req.headers.authorization?.replace(/^Bearer /, "")
+  const auth = (accessTokens.get(accessToken) > Date.now() ? sessionUser : undefined) ??
+    users.find((user) => req.headers.authorization === `Bearer mock-${user.id}`)
   const method = req.method
   if (url.pathname === "/fixture/revoke-temporary-admin" && method === "POST") {
     temporaryAdmin.role = "USER"
+    return send(204)
+  }
+  if (url.pathname === "/fixture/session-stats") return send(200, { refreshRequests, logoutRequests })
+  if (url.pathname === "/fixture/refresh-unavailable" && method === "POST") {
+    refreshUnavailable = url.searchParams.get("enabled") === "true"
     return send(204)
   }
   if (url.pathname === "/media/test.png") {
@@ -149,7 +174,23 @@ const server = createServer(async (req, res) => {
   if (resource === "auth" && id === "login" && method === "POST") {
     const user = users.find((user) => user.email === body.email)
     if (!user || body.password !== "test-password") return fail(401, "Invalid credentials")
+    if (user === sessionUser) return send(200, { user, ...issueTokens({ revoked: false }, -1000) })
     return send(200, { user, token: `mock-${user.id}` })
+  }
+  if (resource === "auth" && id === "refresh" && method === "POST") {
+    refreshRequests++
+    if (refreshUnavailable) return fail(503, "Session service unavailable")
+    const session = refreshSessions.get(body.refreshToken)
+    if (!session || session.revoked || session.refreshToken !== body.refreshToken) return fail(401, "Invalid refresh token")
+    return send(200, issueTokens(session, 900_000))
+  }
+  if (resource === "auth" && id === "logout" && method === "POST") {
+    const session = refreshSessions.get(body.refreshToken)
+    if (session && !session.revoked) {
+      session.revoked = true
+      logoutRequests++
+    }
+    return send(204)
   }
   if (resource === "auth" && id === "me") return auth ? send(200, auth) : fail(401, "Unauthorized")
   const filterApplications = (items) =>

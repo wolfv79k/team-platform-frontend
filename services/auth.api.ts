@@ -1,8 +1,13 @@
 import type { LocationEntity, User } from "@/types/models"
 import { normalizeApiBaseUrl } from "./api-url"
 
-export interface AuthResponse {
+export interface AuthTokens {
   token: string
+  refreshToken?: string
+  accessTokenExpiresAt?: string
+}
+
+export interface AuthResponse extends AuthTokens {
   user: User
 }
 
@@ -18,7 +23,7 @@ export function authApiUrl(path: string) {
 }
 
 export async function authApi(path: string, init: RequestInit = {}) {
-  return fetch(authApiUrl(path), { ...init, cache: "no-store", signal: AbortSignal.timeout(75_000) })
+  return fetch(authApiUrl(path), { ...init, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(75_000) })
 }
 
 export async function postAuth(path: string, details: Record<string, string | number>) {

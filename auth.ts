@@ -5,6 +5,7 @@ import NextAuth, { CredentialsSignin } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import GitHub from "next-auth/providers/github"
 import { authApiUrl, postAuth, type AuthResponse } from "@/services/auth.api"
+import { hasValidAccessToken, refreshBackendSession, revokeBackendSession, sessionTokens } from "@/services/auth-session.server"
 
 interface GitHubEmail {
   email: string
@@ -33,19 +34,20 @@ async function authenticate(path: string, data: Record<string, string>, invalidC
   }
   if (!response.ok) throw new AuthAttemptError("unavailable")
 
-  const { token, user } = await response.json() as AuthResponse
+  const result = await response.json() as AuthResponse
+  const { token, user } = result
   if (!token || !user?.id || !user.username) throw new AuthAttemptError("unavailable")
   return {
     id: String(user.id),
     name: user.name ?? user.username,
     email: user.email,
     image: user.avatarUrl,
-    accessToken: token,
+    ...sessionTokens(result),
     appUser: user,
   }
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut } = NextAuth((request) => ({
   pages: { signIn: "/login", error: "/login" },
   providers: [
     GitHub({
@@ -86,6 +88,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, account, profile, user }) {
       if (account?.type === "credentials" && user) {
         token.accessToken = user.accessToken
+        token.refreshToken = user.refreshToken
+        token.accessTokenExpiresAt = user.accessTokenExpiresAt
+        token.error = undefined
         token.appUser = user.appUser
       }
 
@@ -129,15 +134,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new Error("TeamPlatform OAuth: unexpected exchange failure.")
         })
         if (!data.token || !data.user?.username) throw new Error("Invalid TeamPlatform OAuth response")
-        token.accessToken = data.token
+        Object.assign(token, sessionTokens(data))
+        token.error = undefined
         token.appUser = data.user
+      }
+      // Only rotate through the session HTTP handler, which can persist cookies.
+      // Server Components read the already refreshed cookie supplied by proxy.ts.
+      if (!account && request?.nextUrl.pathname === "/api/auth/session") {
+        return refreshBackendSession(token)
       }
       return token
     },
     session({ session, token }) {
-      session.accessToken = typeof token.accessToken === "string" ? token.accessToken : undefined
+      session.accessToken = hasValidAccessToken(token) ? token.accessToken : undefined
       session.appUser = token.appUser as AppUser | undefined
+      session.error = token.error
       return session
     },
   },
-})
+  events: {
+    async signOut(message) {
+      if ("token" in message && message.token?.refreshToken) {
+        await revokeBackendSession(message.token.refreshToken)
+      }
+    },
+  },
+}))

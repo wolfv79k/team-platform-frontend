@@ -90,3 +90,10 @@
 Срок действия, одноразовость и ограничения проверяет бэкенд. Для доставки писем
 на бэкенде должны быть настроены `RESEND_API_KEY`, `EMAIL_FROM` и
 `EMAIL_VERIFICATION_SECRET`, а миграция подтверждения почты должна быть применена.
+
+После входа через почту или GitHub NextAuth сохраняет access token, refresh token
+и время окончания access token в зашифрованной HttpOnly-сессии. За минуту до
+истечения access token выполняется `POST /api/auth/refresh`. Новый refresh token
+остаётся в зашифрованной cookie, а `/api/auth/session` возвращает токен доступа.
+При выходе NextAuth вызывает `POST /api/auth/logout`.
+Существующие сессии без refresh token работают до истечения их access token.

@@ -17,6 +17,8 @@ export const apiEndpoints = {
     verifyEmail: "/api/auth/verify-email",
     resendVerification: "/api/auth/resend-verification",
     oauth: "/api/auth/oauth",
+    refresh: "/api/auth/refresh",
+    logout: "/api/auth/logout",
     me: "/api/auth/me",
   },
   users: {
