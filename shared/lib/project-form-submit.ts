@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { projectsApi } from "@/services/projects.api"
 import { ideasApi } from "@/services/ideas.api"
 import type { ProjectFields } from "@/types/api"
@@ -11,13 +11,47 @@ import { httpUrl } from "./project-display"
 export type SelectedSkill = { id: number; name: string; level: SkillLevel }
 export type SelectedVacancy = { id: number; name: string; slots: number }
 
-type ProjectSubmission = {
+export type ProjectSubmission = {
   fields: ProjectFields
   roleId: number
   status: ProjectStatus
   skills: SelectedSkill[]
   vacancies: SelectedVacancy[]
   contribution?: string
+}
+
+type CreatedDraft = { id: number; roleId: number; status: ProjectStatus }
+export type ProjectRecovery = { input: ProjectSubmission; created?: CreatedDraft }
+
+const subscribeToHydration = () => () => {}
+
+export function useProjectRecoveryReady() {
+  return useSyncExternalStore(subscribeToHydration, () => true, () => false)
+}
+
+export function projectRecoveryKey(viewerId: number, form: string) {
+  return `teamplatform:project-recovery:${viewerId}:${form}`
+}
+
+export function readProjectRecovery(key: string): ProjectRecovery | undefined {
+  try {
+    const raw = sessionStorage.getItem(key)
+    return raw ? JSON.parse(raw) as ProjectRecovery : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function saveProjectRecovery(key: string, input: ProjectSubmission, created?: CreatedDraft) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ input, created }))
+  } catch {
+    // The form still retains its values in memory if browser storage is unavailable.
+  }
+}
+
+export function clearProjectRecovery(key: string) {
+  try { sessionStorage.removeItem(key) } catch { /* browser storage unavailable */ }
 }
 
 export function formValue(data: FormData, key: string) {
@@ -110,11 +144,12 @@ export async function syncProjectSkills(projectId: number, selected: SelectedSki
 }
 
 /** Create only once. A failed follow-up request can be retried without duplicating the project. */
-export function useCreateProjectForm(viewerId: number, ideaId?: number) {
-  const draft = useRef<{ id: number; roleId: number; status: ProjectStatus } | null>(null)
-  const [createdId, setCreatedId] = useState<number | null>(null)
+export function useCreateProjectForm(viewerId: number, recoveryKey: string, ideaId?: number, recovered?: CreatedDraft) {
+  const draft = useRef<CreatedDraft | null>(recovered ?? null)
+  const [createdId, setCreatedId] = useState<number | null>(recovered?.id ?? null)
 
   const mutation = useProjectMutation(async (input: ProjectSubmission) => {
+    saveProjectRecovery(recoveryKey, input, draft.current ?? undefined)
     const retry = !!draft.current
     if (!draft.current) {
       const created = ideaId
@@ -122,20 +157,24 @@ export function useCreateProjectForm(viewerId: number, ideaId?: number) {
         : await projectsApi.create({ ...input.fields, roleId: input.roleId })
       draft.current = { id: created.id, roleId: input.roleId, status: created.status }
       setCreatedId(created.id)
+      saveProjectRecovery(recoveryKey, input, draft.current)
     }
 
     const id = draft.current.id
     if (retry || ideaId) {
       const updated = await projectsApi.update(id, input.fields)
       draft.current.status = updated.status
+      saveProjectRecovery(recoveryKey, input, draft.current)
     }
     if (draft.current.status !== input.status) {
       const updated = await projectsApi.updateStatus(id, input.status)
       draft.current.status = updated.status
+      saveProjectRecovery(recoveryKey, input, draft.current)
     }
     if (draft.current.roleId !== input.roleId) {
       await projectsApi.changeMemberRole(id, viewerId, input.roleId)
       draft.current.roleId = input.roleId
+      saveProjectRecovery(recoveryKey, input, draft.current)
     }
 
     if (input.skills.length || retry || ideaId) await syncProjectSkills(id, input.skills)
@@ -143,6 +182,7 @@ export function useCreateProjectForm(viewerId: number, ideaId?: number) {
     if (input.contribution !== undefined) {
       await projectsApi.updateContribution(id, input.contribution)
     }
+    clearProjectRecovery(recoveryKey)
     return id
   })
 

@@ -81,6 +81,8 @@
 
 :where(.site-surface) .auth-bottom a {
   color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 :where(.site-surface) .demo-link {

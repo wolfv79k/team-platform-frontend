@@ -49,7 +49,7 @@ export default function ProfileSidebar({
         aria-label="Меню профиля"
         className={`${isOpen ? "fixed inset-y-0 left-0 z-50 flex" : "hidden"} w-[320px] max-w-[85vw] shrink-0 flex-col gap-5 overflow-y-auto bg-account-page px-4 py-[18px] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:min-h-[620px] lg:max-w-none`}
       >
-        <form action="/projects" className="hidden items-center gap-[7px] lg:flex">
+        <form action="/projects" data-leaves-page className="hidden items-center gap-[7px] lg:flex">
           <label className="flex h-[38px] min-w-0 flex-1 items-center gap-[9px] rounded-lg border border-account-stroke bg-account-panel px-[11px]">
             <ProfileIcon file="search.svg" size={16} />
             <input
@@ -71,7 +71,19 @@ export default function ProfileSidebar({
             <ProfileAvatar name={name} url={avatarUrl} size={30} />
           </Link>
         </form>
-        <ThemeButton className="flex items-center gap-2 text-xs lg:hidden" />
+        {pathname !== OWN_PROFILE_PATH && (
+          <div className="grid gap-1 border-b border-account-stroke pb-2 lg:hidden">
+            <Link
+              href="/"
+              onClick={() => setIsOpen(false)}
+              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-compact text-account-copy hover:bg-account-interaction"
+            >
+              <ProfileIcon file="globe.svg" size={16} />
+              Главная
+            </Link>
+            <ThemeButton className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-compact text-account-copy hover:bg-account-interaction" />
+          </div>
+        )}
         <nav aria-label="Настройки аккаунта" className="grid gap-[5px]">
           {links.map(([href, label, icon], index) => {
             const active = index === (pathname === PROFILE_SETTINGS_PATH ? 1 : resume ? 2 : 0)

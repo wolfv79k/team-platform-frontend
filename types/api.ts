@@ -106,6 +106,14 @@ export type CommunityPostView = Omit<Post, "author" | "community" | "comments"> 
 export type PostCommentView = Omit<Comment, "author" | "post"> & { author: PublicUser }
 export type CreatePostInput = { text: string; title?: string }
 export type TeamSummary = Pick<Team, "id" | "name" | "description" | "captainId" | "createdAt">
+export type TeamDetail = TeamSummary & {
+  teamMembers: {
+    userId: number
+    contribution: string | null
+    user: Pick<PublicUser, "id" | "username" | "name" | "avatarUrl">
+  }[]
+}
+export type TeamInput = { name: string; description?: string | null }
 export type HackathonView = Omit<Hackathon, "hackathonTeams">
 export type CreateHackathonInput = Pick<
   Hackathon,

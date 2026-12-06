@@ -5,12 +5,14 @@ import "@/app/styles/catalog-details.css"
 import Link from "next/link"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Users, Rocket } from "lucide-react"
+import { Plus, Users, Rocket } from "lucide-react"
 import { teamsApi } from "@/services/teams.api"
 import { apiErrorMessage } from "@/services/api-error"
 import { BrowseLayout } from "@/shared/components/shared/layout/browse-layout"
 import { useViewer } from "@/shared/components/shared/layout/viewer-provider"
-import { allCollectionPages } from "@/shared/lib/collection-queries"
+import { teamKeys, useTeam } from "@/shared/lib/team-queries"
+import { publicProfilePath } from "@/shared/lib/profile-routes"
+import { ProfileAvatar } from "@/shared/components/shared/profile/profile-media"
 import { loginUrl } from "@/shared/lib/project-display"
 import { Tag } from "./catalog-tags"
 import { CatalogPagination } from "./catalog-pagination"
@@ -20,27 +22,22 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Europe/Moscow",
 })
 
-export default function MyTeams({ id }: { id?: number }) {
+export default function MyTeams() {
   const viewer = useViewer()
   const [page, setPage] = useState(1)
   const query = useQuery({
-    queryKey: ["teams", "mine", viewer?.id, id === undefined ? page : "all"],
-    queryFn: ({ signal }) =>
-      id === undefined
-        ? teamsApi.mine({ page, limit: 12 }, signal)
-        : allCollectionPages((params) => teamsApi.mine(params, signal)),
+    queryKey: [...teamKeys.mine(viewer?.id), page],
+    queryFn: ({ signal }) => teamsApi.mine({ page, limit: 12 }, signal),
     enabled: !!viewer,
   })
-  const item = id === undefined ? undefined : query.data?.items.find((team) => team.id === id)
-  const path = id ? `/teams/${id}` : "/teams"
   return (
-    <BrowseLayout title={item?.name || "Команды"} back={id ? "/teams" : undefined}>
+    <BrowseLayout title="Команды">
       {!viewer ? (
         <div className="empty-tab">
           <Users size={30} />
-          <h2>Мои команды</h2>
+          <h1>Мои команды</h1>
           <p>Войди, чтобы увидеть команды, которыми ты руководишь.</p>
-          <Link className="btn primary" href={loginUrl(path)}>
+          <Link className="btn primary" href={loginUrl("/teams")}>
             Войти
           </Link>
         </div>
@@ -54,50 +51,15 @@ export default function MyTeams({ id }: { id?: number }) {
             Повторить
           </button>
         </div>
-      ) : id !== undefined ? (
-        item ? (
-          <article className="entity-detail">
-            <div className="entity-heading">
-              <span className="entity-mark">
-                <Rocket size={28} />
-              </span>
-              <div>
-                <h1>{item.name}</h1>
-                <Tag tone="blue">Ты капитан</Tag>
-              </div>
-            </div>
-            <section className="entity-section mt-6">
-              <h2>О команде</h2>
-              <p className="reading whitespace-pre-wrap">
-                {item.description || "Описание пока не добавлено."}
-              </p>
-              <p className="reading mt-3">Создана {dateFormat.format(new Date(item.createdAt))}</p>
-            </section>
-            <section className="entity-section">
-              <h2>Участие в хакатонах</h2>
-              <p className="reading">Выбери открытый хакатон и зарегистрируй команду.</p>
-              <Link href="/events" className="btn primary mt-3">
-                Найти хакатон
-              </Link>
-            </section>
-          </article>
-        ) : (
-          <div className="empty-tab">
-            <h2>Команда недоступна</h2>
-            <p>Доступны команды, капитаном которых ты являешься.</p>
-            <Link href="/teams" className="btn secondary">
-              Мои команды
-            </Link>
-          </div>
-        )
       ) : (
         <>
           <section className="catalog-head">
             <h1>Мои команды</h1>
-            <p>Команды, в которых ты капитан. Выбери команду для участия в хакатоне.</p>
+            <p>Команды, которыми ты руководишь.</p>
             <div className="catalog-actions">
-              <Link href="/events" className="btn secondary">
-                Хакатоны
+              <Link href="/teams/new" className="btn primary">
+                <Plus size={16} aria-hidden="true" />
+                Создать команду
               </Link>
             </div>
           </section>
@@ -133,14 +95,90 @@ export default function MyTeams({ id }: { id?: number }) {
               <div className="empty-tab">
                 <Users size={28} />
                 <h2>У тебя пока нет команд</h2>
-                <p>Здесь появятся команды, назначенные тебе как капитану.</p>
+                <p>Создай команду для совместной работы и участия в хакатонах.</p>
               </div>
             )}
-            <p className="reading mt-4">
-              Создание команд и заявки станут доступны после подключения соответствующих API.
-            </p>
           </section>
         </>
+      )}
+    </BrowseLayout>
+  )
+}
+
+export function TeamDetails({ id }: { id: number }) {
+  const viewer = useViewer()
+  const query = useTeam(viewer?.id, id)
+  const team = query.data
+
+  return (
+    <BrowseLayout title={team?.name ?? "Команда"} back="/teams">
+      {!viewer ? (
+        <div className="empty-tab">
+          <h1>Команда</h1>
+          <p>Войди, чтобы открыть карточку команды.</p>
+          <Link className="btn primary" href={loginUrl(`/teams/${id}`)}>Войти</Link>
+        </div>
+      ) : query.isPending ? (
+        <div className="empty-tab" role="status">Загружаем команду…</div>
+      ) : query.isError ? (
+        <div className="empty-tab">
+          <h1>Не удалось открыть команду</h1>
+          <p role="alert">{apiErrorMessage(query.error)}</p>
+          <button type="button" className="btn secondary" onClick={() => query.refetch()}>
+            Повторить
+          </button>
+        </div>
+      ) : team && (
+        <article className="entity-detail detail-page">
+          <header className="detail-hero detail-hero-content">
+            <div className="entity-heading">
+              <span className="entity-mark" aria-hidden="true"><Rocket size={25} /></span>
+              <div>
+                <h1>{team.name}</h1>
+                <div className="detail-meta">
+                  <Tag tone="blue">Ты капитан</Tag>
+                  <span>Создана <time dateTime={team.createdAt}>{dateFormat.format(new Date(team.createdAt))}</time></span>
+                </div>
+              </div>
+            </div>
+            <div className="detail-actions">
+              <Link href={`/teams/${id}/edit`} className="btn secondary">Редактировать</Link>
+            </div>
+          </header>
+          <div className="detail-columns">
+            <div className="detail-content">
+              <section className="entity-section">
+                <h2>О команде</h2>
+                <p className="reading whitespace-pre-wrap">
+                  {team.description || "Описание пока не добавлено."}
+                </p>
+              </section>
+            </div>
+            <aside className="detail-sidebar" aria-label="Состав команды">
+              <section className="entity-section">
+                <h2>Участники</h2>
+                {team.teamMembers.length ? (
+                  <ul className="grid gap-3">
+                    {team.teamMembers.map(({ userId, user, contribution }) => {
+                      const name = user.name || user.username
+                      const profile = publicProfilePath(user.username)
+                      return (
+                        <li key={userId} className="member-row">
+                          <ProfileAvatar name={name} url={user.avatarUrl} size={36} />
+                          <div>
+                            {profile ? <Link href={profile}><strong>{name}</strong></Link> : <strong>{name}</strong>}
+                            <small>{userId === team.captainId ? "Капитан" : "Участник"}</small>
+                            {contribution && <p className="reading whitespace-pre-wrap">{contribution}</p>}
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : <p className="reading">Участников пока нет.</p>}
+              </section>
+            </aside>
+          </div>
+        </article>
       )}
     </BrowseLayout>
   )

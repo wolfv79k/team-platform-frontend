@@ -8,7 +8,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react"
 import Link from "next/link"
 import { useRoles, useSkills } from "@/shared/lib/project-queries"
 import { httpUrl, levelLabels, statusLabels } from "@/shared/lib/project-display"
-import type { SelectedSkill, SelectedVacancy } from "@/shared/lib/project-form-submit"
+import { clearProjectRecovery, type SelectedSkill, type SelectedVacancy } from "@/shared/lib/project-form-submit"
 import { ProjectStatus, SkillLevel } from "@/types/enums"
 import { SkillPicker } from "@/shared/components/shared/skill-picker"
 import type { Skill } from "@/types/models"
@@ -114,8 +114,9 @@ export function FormField({
   )
 }
 
-export function RoleField({ label = "Ваша роль", initial }: { label?: string; initial?: Option }) {
+export function RoleField({ label = "Ваша роль", initial, initialId }: { label?: string; initial?: Option; initialId?: number }) {
   const roles = useRoles()
+  const [value, setValue] = useState(initialId ?? initial?.id ?? "")
   const options = [...(roles.data ?? [])]
   if (initial && !options.some((role) => role.id === initial.id)) options.push(initial)
   return (
@@ -124,7 +125,7 @@ export function RoleField({ label = "Ваша роль", initial }: { label?: st
         {label}
         <span className="required"> *</span>
       </label>
-      <select id="roleId" name="roleId" required defaultValue={initial?.id ?? ""} disabled={!options.length}>
+      <select id="roleId" name="roleId" required value={value} onChange={(event) => setValue(event.target.value ? Number(event.target.value) : "")} disabled={!options.length}>
         <option value="">{roles.isPending ? "Загрузка ролей…" : roles.isError ? "Роли недоступны" : options.length ? "Выберите роль" : "Справочник ролей пуст"}</option>
         {options.map((role) => (
           <option value={role.id} key={role.id}>
@@ -136,6 +137,23 @@ export function RoleField({ label = "Ваша роль", initial }: { label?: st
         <button type="button" className="project-form-text-button" onClick={() => roles.refetch()}>
           Не удалось загрузить роли. Повторить
         </button>
+      )}
+    </div>
+  )
+}
+
+export function ProjectRecoveryNotice({ recoveryKey, createdId, pending }: { recoveryKey: string; createdId?: number; pending?: boolean }) {
+  return (
+    <div className="project-form-note" role="status">
+      <p>
+        Восстановлены данные предыдущей попытки сохранения.
+        {createdId ? " Проект уже создан. Завершите сохранение." : ""}
+      </p>
+      {!createdId && (
+        <button type="button" disabled={pending} className="project-form-text-button" onClick={() => {
+          clearProjectRecovery(recoveryKey)
+          window.location.reload()
+        }}>Сбросить</button>
       )}
     </div>
   )
@@ -448,6 +466,7 @@ export function ProjectFormFooter({
   blocked,
   error,
   createdId,
+  recoveryKey,
 }: {
   back: string
   submitLabel: string
@@ -455,7 +474,11 @@ export function ProjectFormFooter({
   blocked?: boolean
   error?: string
   createdId?: number | null
+  recoveryKey?: string
 }) {
+  function discardRecovery() {
+    if (recoveryKey) clearProjectRecovery(recoveryKey)
+  }
   return (
     <footer className="project-form-actions">
       {error && (
@@ -464,13 +487,16 @@ export function ProjectFormFooter({
           {createdId && (
             <p>
               Проект уже создан. Повторите сохранение оставшихся данных или{" "}
-              <Link href={`/projects/${createdId}`}>откройте проект</Link>.
+              <Link href={`/projects/${createdId}`} onNavigate={discardRecovery}>откройте проект</Link>.
             </p>
           )}
         </div>
       )}
       <div className="project-form-action-buttons">
-        <Link className="btn secondary" href={createdId ? `/projects/${createdId}` : back}>
+        <Link className="btn secondary" href={createdId ? `/projects/${createdId}` : back} onNavigate={(event) => {
+          if (pending && recoveryKey) event.preventDefault()
+          else discardRecovery()
+        }}>
           {createdId ? "Открыть проект" : "Отмена"}
         </Link>
         <button className="btn primary" type="submit" disabled={pending || blocked}>

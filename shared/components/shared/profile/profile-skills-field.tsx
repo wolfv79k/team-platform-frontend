@@ -19,7 +19,7 @@ export function ProfileSkillsField({
   saving: boolean
 }) {
   return (
-    <section className="form-section">
+    <section id="profile-skills" className="form-section scroll-mt-20">
       <div className="settings-section-title">
         <Tags size={13} aria-hidden="true" />
         <h2>Теги и технологии</h2>

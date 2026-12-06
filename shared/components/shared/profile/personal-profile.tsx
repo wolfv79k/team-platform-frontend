@@ -8,6 +8,7 @@ import type { ProfileView } from "@/services/users.api"
 import {
   ADD_PROJECT_PATH,
   OWN_PROFILE_PATH,
+  PROFILE_PROJECTS_PATH,
   PROFILE_RESUME_PATH,
   PROFILE_SETTINGS_PATH,
   publicProfilePath,
@@ -17,15 +18,16 @@ import ProfileLinks from "./profile-links"
 import ProfilePortfolio from "./profile-portfolio"
 import ProfileSidebar from "./profile-sidebar"
 import { ProfileAvatar, ProfileIcon } from "./profile-media"
-import { levelLabels } from "@/shared/lib/project-display"
+import { levelLabels, newProjectPath } from "@/shared/lib/project-display"
 import type { SkillLevel } from "@/types/enums"
 import { GithubConnectButton, GithubConnectionNotice } from "./github-connect-button"
 import GithubPortfolio from "./github-portfolio"
 import NotificationButton from "../layout/notification-button"
+import ThemeButton from "../layout/theme-button"
 
 const tabs = [
   { key: "portfolio", label: "Портфолио", href: OWN_PROFILE_PATH },
-  { key: "projects", label: "Проекты", href: `${OWN_PROFILE_PATH}?tab=projects` },
+  { key: "projects", label: "Проекты", href: PROFILE_PROJECTS_PATH },
   { key: "resume", label: "Резюме", href: PROFILE_RESUME_PATH },
   { key: "posts", label: "Посты", href: `${OWN_PROFILE_PATH}?tab=posts` },
 ] as const
@@ -38,6 +40,8 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 })
 const actionClass =
   "flex items-center justify-center gap-[9px] rounded-lg border border-account-stroke bg-account-panel font-medium hover:bg-account-interaction"
+const mobileActionClass =
+  "inline-flex size-9 items-center justify-center rounded-lg border border-account-stroke bg-account-panel text-account-copy hover:bg-account-interaction lg:hidden"
 
 function SkillBadge({ skill, level }: { skill: string; level?: SkillLevel }) {
   const label = skill.toLowerCase()
@@ -94,14 +98,20 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             <span className="truncate">{username}</span>
             <ProfileIcon file="chevron.svg" size={13} />
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link href="/" aria-label="Главная" title="Главная" className={mobileActionClass}>
+              <ProfileIcon file="globe.svg" size={16} />
+            </Link>
+            <ThemeButton compact className={mobileActionClass} />
             <NotificationButton className="rounded-lg border border-account-stroke bg-account-panel hover:bg-account-interaction" />
             <Link
               href={PROFILE_SETTINGS_PATH}
-              className={`${actionClass} min-h-8 shrink-0 px-[11px] py-[5px] text-compact`}
+              aria-label="Редактирование"
+              title="Редактирование"
+              className={`${actionClass} size-9 shrink-0 text-compact sm:h-auto sm:min-h-8 sm:w-auto sm:px-[11px] sm:py-[5px]`}
             >
               <ProfileIcon file="edit.svg" size={16} />
-              Редактирование
+              <span className="hidden sm:inline">Редактирование</span>
             </Link>
           </div>
         </header>
@@ -157,11 +167,11 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             ))}
             <li>
               <Link
-                href={PROFILE_SETTINGS_PATH}
-                aria-label="Добавить навык"
-                className="grid size-7 place-items-center rounded-md border border-dashed border-account-stroke-light hover:bg-account-interaction"
+                href={`${PROFILE_SETTINGS_PATH}#profile-skills`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-account-stroke bg-account-panel px-2.5 text-caption font-medium text-account-copy hover:bg-account-interaction"
               >
-                <ProfileIcon file="add-skill.svg" size={14} />
+                <ProfileIcon file="plus.svg" size={14} />
+                Добавить навык
               </Link>
             </li>
           </ul>
@@ -247,7 +257,7 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-section font-semibold">Проекты</h2>
                 <Link
-                  href="/projects/new"
+                  href={newProjectPath(undefined, true)}
                   className={`${actionClass} min-h-8 px-3 py-1.5 text-compact`}
                 >
                   <ProfileIcon file="plus.svg" size={14} />

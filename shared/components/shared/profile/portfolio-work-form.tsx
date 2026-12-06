@@ -7,6 +7,9 @@ import { apiErrorMessage } from "@/services/api-error"
 import { ProjectStatus } from "@/types/enums"
 import {
   formValue,
+  projectRecoveryKey,
+  readProjectRecovery,
+  useProjectRecoveryReady,
   readProjectFields,
   readProjectStatus,
   useCreateProjectForm,
@@ -19,17 +22,25 @@ import {
   FormSection,
   ProjectFormFooter,
   ProjectMediaField,
+  ProjectRecoveryNotice,
   RoleField,
   SkillsField,
   StatusField,
 } from "@/shared/components/shared/catalog/project-form-fields"
 
 export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
+  const ready = useProjectRecoveryReady()
+  return ready ? <PortfolioWorkFields viewerId={viewerId} /> : null
+}
+
+function PortfolioWorkFields({ viewerId }: { viewerId: number }) {
   const router = useRouter()
-  const [skills, setSkills] = useState<SelectedSkill[]>([])
-  const [status, setStatus] = useState(ProjectStatus.ENDED)
+  const recoveryKey = projectRecoveryKey(viewerId, "portfolio")
+  const [initial] = useState(() => readProjectRecovery(recoveryKey))
+  const [skills, setSkills] = useState<SelectedSkill[]>(initial?.input.skills ?? [])
+  const [status, setStatus] = useState(initial?.input.status ?? ProjectStatus.ENDED)
   const [validation, setValidation] = useState("")
-  const { mutation, createdId } = useCreateProjectForm(viewerId)
+  const { mutation, createdId } = useCreateProjectForm(viewerId, recoveryKey, undefined, initial?.created)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -63,10 +74,12 @@ export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
         title="Добавить работу"
         description="Расскажи о личном проекте, учебной работе или кейсе, которым гордишься."
       />
+      {initial && <ProjectRecoveryNotice recoveryKey={recoveryKey} createdId={createdId ?? undefined} pending={mutation.isPending} />}
       <fieldset className="project-form-content" disabled={mutation.isPending}>
         <FormSection title="О работе" description="Помоги другим быстро понять, что ты создал.">
           <FormField
             name="name"
+            initial={initial?.input.fields.name}
             label="Название работы"
             required
             max={100}
@@ -74,6 +87,7 @@ export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
           />
           <FormField
             name="slogan"
+            initial={initial?.input.fields.slogan}
             label="Короткое описание"
             max={160}
             placeholder="Суть проекта в одном предложении"
@@ -81,12 +95,13 @@ export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
           />
           <FormField
             name="description"
+            initial={initial?.input.fields.description}
             label="Описание проекта"
             rows={5}
             placeholder="Цель проекта, процесс разработки и результат"
           />
           <div className="project-form-grid">
-            <RoleField label="Твоя роль в работе" />
+            <RoleField label="Твоя роль в работе" initialId={initial?.input.roleId} />
             <StatusField value={status} onChange={setStatus} personal />
           </div>
         </FormSection>
@@ -96,6 +111,7 @@ export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
         >
           <FormField
             name="contribution"
+            initial={initial?.input.contribution}
             label="Что ты сделал"
             rows={4}
             max={1000}
@@ -110,13 +126,14 @@ export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
         >
           <FormField
             name="projectUrl"
+            initial={initial?.input.fields.projectUrl}
             label="Сайт, репозиторий или кейс"
             type="url"
             max={500}
             placeholder="https://github.com/..."
           />
         </FormSection>
-        <ProjectMediaField />
+        <ProjectMediaField videoUrl={initial?.input.fields.videoUrl} />
         <div className="project-form-note">
           <Info size={16} />
           <p>
@@ -126,6 +143,7 @@ export default function PortfolioWorkForm({ viewerId }: { viewerId: number }) {
         </div>
       </fieldset>
       <ProjectFormFooter
+        recoveryKey={recoveryKey}
         back="/user"
         submitLabel="Добавить в портфолио"
         pending={mutation.isPending}

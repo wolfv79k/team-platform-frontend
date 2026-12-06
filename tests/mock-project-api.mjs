@@ -199,8 +199,36 @@ const server = createServer(async (req, res) => {
         (!url.searchParams.has("status") || item.status === url.searchParams.get("status")) &&
         (!url.searchParams.has("type") || item.type === url.searchParams.get("type")),
     )
-  if (resource === "teams" && id === "me" && method === "GET") {
-    return auth ? send(200, paginate(teams.filter(team => team.captainId === auth.id))) : fail(401, "Unauthorized")
+  if (resource === "teams") {
+    if (!auth) return fail(401, "Требуется авторизация")
+    if (id === "me" && method === "GET") {
+      return send(200, paginate(teams.filter(team => team.captainId === auth.id)))
+    }
+
+    const details = (team) => {
+      const { id, username, name, avatarUrl } = auth
+      return { ...team, teamMembers: [{ userId: id, contribution: null, user: { id, username, name, avatarUrl } }] }
+    }
+    if (!id && method === "POST") {
+      const team = {
+        id: Math.max(...teams.map(team => team.id)) + 1,
+        captainId: auth.id,
+        name: body.name,
+        description: body.description ?? null,
+        createdAt: new Date().toISOString(),
+      }
+      teams.unshift(team)
+      return send(201, details(team))
+    }
+    const team = teams.find(team => team.id === Number(id))
+    if (!team) return fail(404, "Команда не найдена")
+    if (team.captainId !== auth.id) return fail(403, "Действие доступно только капитану команды")
+    if (method === "GET") return send(200, details(team))
+    if (method === "PATCH") {
+      if (body.name !== undefined) team.name = body.name
+      if (body.description !== undefined) team.description = body.description
+      return send(200, details(team))
+    }
   }
   if (resource === "hackathons") {
     if (!id && method === "GET") return send(200, paginate([...hackathons].sort((a,b) => a.startDate.localeCompare(b.startDate))))

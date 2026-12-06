@@ -3,8 +3,9 @@
 import "@/app/styles/catalog.css"
 import "@/app/styles/catalog-details.css"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { ArrowUpRight, ChevronDown, Plus, Search, Users } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useProjects, useMyProjects, useSkills, useRoles } from "@/shared/lib/project-queries"
 import { httpUrl, loginUrl, statusLabels, statusTone } from "@/shared/lib/project-display"
 import { ProjectStatus } from "@/types/enums"
@@ -58,32 +59,60 @@ export function RealProjectCard({ project }: { project: ProjectListItem }) {
 
 export default function ProjectCatalog() {
   const viewer = useViewer()
-  const [mine, setMine] = useState(false)
-  const [status, setStatus] = useState<ProjectStatus | "">("")
-  const [input, setInput] = useState("")
-  const [search, setSearch] = useState("")
-  const [skillId, setSkillId] = useState("")
-  const [roleId, setRoleId] = useState("")
-  const [page, setPage] = useState(1)
+  const params = useSearchParams()
+  const mine = !!viewer && params.get("tab") === "mine"
+  const requestedStatus = params.get("status") as ProjectStatus
+  const status = Object.values(ProjectStatus).includes(requestedStatus) ? requestedStatus : ""
+  const searchParam = params.get("q") ?? ""
+  const searchInput = useRef<HTMLInputElement>(null)
+  const query = searchParam.trim()
+  const [debouncedQuery, setDebouncedQuery] = useState(query)
+  const waitingForSearch = !mine && query !== "" && query !== debouncedQuery
+  const skillId = positiveInteger(params.get("skillId"))
+  const roleId = positiveInteger(params.get("roleId"))
+  const page = positiveInteger(params.get("page")) || 1
   const skills = useSkills()
   const roles = useRoles()
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearch(input.trim())
-      setPage(1)
-    }, 300)
+    // The URL changes immediately, while Next's search params can lag behind typing.
+    const currentQuery = new URLSearchParams(window.location.search).get("q") ?? ""
+    const field = searchInput.current
+    if (field && field.value !== currentQuery) field.value = currentQuery
+  }, [searchParam])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), 300)
     return () => clearTimeout(timer)
-  }, [input])
+  }, [query])
+
+  function updateParams(values: Record<string, string>, replace = false) {
+    const { pathname, search, hash } = window.location
+    const next = new URLSearchParams(search)
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    const nextSearch = next.size ? `?${next.toString()}` : ""
+    if (nextSearch === search) return
+    const url = `${pathname}${nextSearch}${hash}`
+    if (replace) window.history.replaceState(null, "", url)
+    else window.history.pushState(null, "", url)
+  }
+
+  function setPage(value: number) {
+    updateParams({ page: value > 1 ? String(value) : "" })
+  }
   const publicProjects = useProjects(
     {
       status: status || undefined,
-      search: search || undefined,
-      skillId: skillId ? Number(skillId) : undefined,
-      roleId: roleId ? Number(roleId) : undefined,
+      search: query || undefined,
+      skillId,
+      roleId,
       page,
       limit: 12,
     },
-    !mine,
+    !mine && !waitingForSearch,
   )
   const ownProjects = useMyProjects(viewer?.id, { page, limit: 12 }, mine)
   const projects = mine ? ownProjects : publicProjects
@@ -91,14 +120,7 @@ export default function ProjectCatalog() {
     1,
     Math.ceil((projects.data?.total ?? 0) / (projects.data?.limit ?? 12)),
   )
-  const reset = () => {
-    setStatus("")
-    setInput("")
-    setSearch("")
-    setSkillId("")
-    setRoleId("")
-    setPage(1)
-  }
+  const reset = () => updateParams({ status: "", q: "", skillId: "", roleId: "", page: "" })
   return (
     <BrowseLayout title="Проекты">
       <section className="catalog-head">
@@ -110,11 +132,12 @@ export default function ProjectCatalog() {
               <Icon icon={Search} />
               <input
                 id="catalog-search"
+                ref={searchInput}
                 type="search"
                 aria-label="Поиск по проектам"
                 placeholder="Поиск по проектам"
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
+                defaultValue={searchParam}
+                onChange={(event) => updateParams({ q: event.target.value, page: "" }, true)}
               />
             </label>
           )}
@@ -134,10 +157,7 @@ export default function ProjectCatalog() {
               type="button"
               className={`filter${!mine ? " active" : ""}`}
               aria-pressed={!mine}
-              onClick={() => {
-                setMine(false)
-                setPage(1)
-              }}
+              onClick={() => updateParams({ tab: "", page: "" })}
             >
               Каталог
             </button>
@@ -145,10 +165,7 @@ export default function ProjectCatalog() {
               type="button"
               className={`filter${mine ? " active" : ""}`}
               aria-pressed={mine}
-              onClick={() => {
-                setMine(true)
-                setPage(1)
-              }}
+              onClick={() => updateParams({ tab: "mine", page: "" })}
             >
               Мои проекты
             </button>
@@ -160,11 +177,8 @@ export default function ProjectCatalog() {
               <div className="select-wrap">
                 <select
                   aria-label="Технология"
-                  value={skillId}
-                  onChange={(e) => {
-                    setSkillId(e.target.value)
-                    setPage(1)
-                  }}
+                  value={skillId ?? ""}
+                  onChange={(e) => updateParams({ skillId: e.target.value, page: "" })}
                   disabled={skills.isPending}
                 >
                   <option value="">Все технологии</option>
@@ -179,11 +193,8 @@ export default function ProjectCatalog() {
               <div className="select-wrap">
                 <select
                   aria-label="Открытая роль"
-                  value={roleId}
-                  onChange={(e) => {
-                    setRoleId(e.target.value)
-                    setPage(1)
-                  }}
+                  value={roleId ?? ""}
+                  onChange={(e) => updateParams({ roleId: e.target.value, page: "" })}
                   disabled={roles.isPending}
                 >
                   <option value="">Все роли</option>
@@ -214,10 +225,7 @@ export default function ProjectCatalog() {
                   className={`filter ${status === value ? "active" : ""}`}
                   key={value}
                   aria-pressed={status === value}
-                  onClick={() => {
-                    setStatus(value as ProjectStatus | "")
-                    setPage(1)
-                  }}
+                  onClick={() => updateParams({ status: value, page: "" })}
                 >
                   {value ? statusLabels[value as ProjectStatus] : "Все проекты"}
                 </button>
@@ -227,7 +235,7 @@ export default function ProjectCatalog() {
         )}
       </section>
       <section className="catalog-list project-catalog" aria-live="polite">
-        {projects.isPending ? (
+        {waitingForSearch || projects.isPending ? (
           <div className="empty-tab">
             <p>Загружаем проекты…</p>
           </div>
@@ -250,7 +258,7 @@ export default function ProjectCatalog() {
               <button
                 className="btn secondary"
                 disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() => setPage(page - 1)}
               >
                 Назад
               </button>
@@ -260,7 +268,7 @@ export default function ProjectCatalog() {
               <button
                 className="btn secondary"
                 disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() => setPage(page + 1)}
               >
                 Далее
               </button>
@@ -292,4 +300,10 @@ export default function ProjectCatalog() {
       </section>
     </BrowseLayout>
   )
+}
+
+function positiveInteger(value: string | null) {
+  if (!value || !/^\d+$/.test(value)) return undefined
+  const number = Number(value)
+  return number > 0 && number <= 2_147_483_647 ? number : undefined
 }

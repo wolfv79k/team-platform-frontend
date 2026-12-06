@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation"
+import TeamForm from "@/shared/components/shared/catalog/team-form"
 
 export default function Page() {
-  redirect("/teams")
+  return <TeamForm />
 }

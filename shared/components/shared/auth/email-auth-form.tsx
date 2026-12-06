@@ -46,6 +46,7 @@ export function EmailAuthForm({
   const [error, setError] = useState(
     oauthError ? "Не удалось войти через GitHub. Попробуйте ещё раз." : "",
   )
+  const [passwordError, setPasswordError] = useState("")
   const [verification, setVerification] = useState<{
     details: EmailVerification
     password: string
@@ -53,6 +54,7 @@ export function EmailAuthForm({
   }>()
   const [verificationOpen, setVerificationOpen] = useState(false)
   const emailField = useRef<HTMLInputElement>(null)
+  const passwordField = useRef<HTMLInputElement>(null)
   const switchPath = register ? "/login" : "/register"
   const switchUrl = callbackUrl
     ? `${switchPath}?callbackUrl=${encodeURIComponent(callbackUrl)}`
@@ -82,6 +84,7 @@ export function EmailAuthForm({
     }
     setPending("email")
     setError("")
+    setPasswordError("")
     try {
       const result = await submitAuth(mode, data, callbackUrl)
       if (result.redirectTo) {
@@ -99,6 +102,9 @@ export function EmailAuthForm({
             : rememberVerificationRequest(details.email)
         setVerification({ details, password: String(data.get("password") ?? ""), resendAt })
         setVerificationOpen(true)
+      } else if (result.error && result.code === "invalid_registration_password") {
+        setPasswordError(result.error)
+        passwordField.current?.focus()
       } else {
         setError(result.error ?? "Попробуйте ещё раз.")
       }
@@ -110,9 +116,12 @@ export function EmailAuthForm({
 
   const submitLabel = register ? (verification ? "Подтвердить почту" : "Создать профиль") : "Войти"
   const progressLabel = register ? "Создаём профиль…" : "Входим…"
+  const passwordDescription = passwordError
+    ? "auth-password-hint auth-password-error"
+    : "auth-password-hint"
 
   return (
-    <section className="auth-page">
+    <main className="auth-page">
       <h1>
         {register ? (
           "Зарегистрируйся и создай профиль"
@@ -169,12 +178,16 @@ export function EmailAuthForm({
             <div className="relative">
               <Input
                 id="auth-password"
+                ref={passwordField}
                 name="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete={register ? "new-password" : "current-password"}
                 required
                 minLength={register ? 8 : undefined}
-                maxLength={register ? 72 : 1024}
+                maxLength={register ? undefined : 1024}
+                aria-invalid={passwordError ? true : undefined}
+                aria-describedby={register ? passwordDescription : undefined}
+                onChange={passwordError ? () => setPasswordError("") : undefined}
                 className="h-11 border-foreground/25 pr-12"
               />
               <Button
@@ -188,6 +201,16 @@ export function EmailAuthForm({
                 {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
               </Button>
             </div>
+            {register && (
+              <small id="auth-password-hint">
+                Минимум 8 символов, максимум 72 байта. Русские буквы занимают по 2 байта.
+              </small>
+            )}
+            {passwordError && (
+              <p id="auth-password-error" role="alert" className="field-error">
+                {passwordError}
+              </p>
+            )}
           </div>
           {register && (
             <>
@@ -269,6 +292,6 @@ export function EmailAuthForm({
           }
         />
       )}
-    </section>
+    </main>
   )
 }

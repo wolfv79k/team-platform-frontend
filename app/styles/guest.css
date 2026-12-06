@@ -23,7 +23,12 @@
 
 :where(.site-surface) .guest-header > div {
   display: flex;
+  align-items: center;
   gap: 9px;
+}
+
+:where(.site-surface) .guest-header .guest-menu-trigger {
+  display: none;
 }
 
 :where(.site-surface) .guest-header .brand-mark {
@@ -64,7 +69,14 @@
   margin: 24px 0;
 }
 
-:where(.site-surface) .home-hero > .btn {
+:where(.site-surface) .home-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:where(.site-surface) .home-actions > .btn {
   min-width: 142px;
 }
 
@@ -135,6 +147,10 @@
 @media (max-width: 1023px) {
   :where(.site-surface) .guest-header nav {
     display: none;
+  }
+
+  :where(.site-surface) .guest-header .guest-menu-trigger {
+    display: inline-flex;
   }
 
   :where(.site-surface) .guest-header {
@@ -265,6 +281,13 @@
   :where(.site-surface) .live-profile-preview .avatar {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (max-width: 479px) {
+  :where(.site-surface) .guest-header .guest-register-link,
+  :where(.site-surface) .guest-header .guest-profile-label {
+    display: none;
   }
 }
 

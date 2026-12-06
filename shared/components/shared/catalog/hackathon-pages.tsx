@@ -15,6 +15,7 @@ import { apiErrorMessage } from "@/services/api-error"
 import { BrowseLayout } from "@/shared/components/shared/layout/browse-layout"
 import { useViewer } from "@/shared/components/shared/layout/viewer-provider"
 import { allCollectionPages } from "@/shared/lib/collection-queries"
+import { teamKeys } from "@/shared/lib/team-queries"
 import { httpUrl, loginUrl } from "@/shared/lib/project-display"
 import type { CreateHackathonInput, HackathonView } from "@/types/api"
 import { Tag } from "./catalog-tags"
@@ -223,7 +224,7 @@ function Registration({ hackathon, now }: { hackathon: HackathonView; now: numbe
   const [teamId, setTeamId] = useState("")
   const open = Date.parse(hackathon.registrationDeadline) > now
   const query = useQuery({
-    queryKey: ["teams", "mine", viewer?.id, "all"],
+    queryKey: [...teamKeys.mine(viewer?.id), "all"],
     queryFn: ({ signal }) => allCollectionPages((params) => teamsApi.mine(params, signal)),
     enabled: !!viewer && open,
   })
@@ -342,6 +343,8 @@ export function HackathonPage({ id }: { id: number }) {
     queryFn: ({ signal }) => hackathonsApi.get(id, signal),
   })
   const item = query.data
+  const status = item && eventStatus(item, now)
+  const organizerUrl = httpUrl(item?.organizerUrl)
   return (
     <BrowseLayout title={item?.name || "События"} back="/events">
       {query.isPending ? (
@@ -354,63 +357,71 @@ export function HackathonPage({ id }: { id: number }) {
             Повторить
           </button>
         </div>
-      ) : (
-        <article className="entity-detail">
-          <div className="entity-heading">
-            <span className="entity-mark">
-              <Trophy size={29} />
-            </span>
-            <div>
-              <h1>{item!.name}</h1>
-              <p>Хакатон</p>
-              <Tag tone={eventStatus(item!, now) === "Регистрация открыта" ? "blue" : ""}>
-                {eventStatus(item!, now)}
-              </Tag>
-            </div>
-          </div>
-          <section className="entity-section mt-6">
-            <h2>О событии</h2>
-            <p className="reading whitespace-pre-wrap">
-              {item!.description || "Описание пока не добавлено."}
-            </p>
-          </section>
-          <section className="entity-section">
-            <h2>Время и место</h2>
-            <dl className="grid gap-3">
+      ) : item && (
+        <article className="entity-detail detail-page">
+          <header className="detail-hero detail-hero-content">
+            <div className="entity-heading">
+              <span className="entity-mark" aria-hidden="true">
+                <Trophy size={25} />
+              </span>
               <div>
-                <dt className="reading">Начало</dt>
-                <dd>{dateTime.format(new Date(item!.startDate))} (МСК)</dd>
-              </div>
-              <div>
-                <dt className="reading">Окончание</dt>
-                <dd>{dateTime.format(new Date(item!.endDate))} (МСК)</dd>
-              </div>
-              <div>
-                <dt className="reading">Дедлайн регистрации</dt>
-                <dd>{dateTime.format(new Date(item!.registrationDeadline))} (МСК)</dd>
-              </div>
-              {item!.location && (
-                <div>
-                  <dt className="reading">Место</dt>
-                  <dd>{item!.location}</dd>
+                <h1>{item.name}</h1>
+                <div className="detail-meta">
+                  <span>Хакатон</span>
+                  <Tag tone={status === "Регистрация открыта" ? "blue" : ""}>{status}</Tag>
                 </div>
-              )}
-            </dl>
-            {httpUrl(item!.organizerUrl) && (
-              <a
-                href={httpUrl(item!.organizerUrl)!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn secondary mt-4"
-              >
-                Сайт организатора <ArrowUpRight size={15} />
-              </a>
-            )}
-          </section>
-          <section className="entity-section">
-            <h2>Регистрация команды</h2>
-            <Registration hackathon={item!} now={now} />
-          </section>
+              </div>
+            </div>
+          </header>
+          <div className="detail-columns">
+            <div className="detail-content">
+              <section className="entity-section">
+                <h2>О событии</h2>
+                <p className="reading whitespace-pre-wrap">
+                  {item.description || "Описание пока не добавлено."}
+                </p>
+              </section>
+              <section className="entity-section">
+                <h2>Время и место</h2>
+                <dl className="event-schedule">
+                  <div>
+                    <dt>Начало</dt>
+                    <dd><time dateTime={item.startDate}>{dateTime.format(new Date(item.startDate))}</time> (МСК)</dd>
+                  </div>
+                  <div>
+                    <dt>Окончание</dt>
+                    <dd><time dateTime={item.endDate}>{dateTime.format(new Date(item.endDate))}</time> (МСК)</dd>
+                  </div>
+                  <div>
+                    <dt>Дедлайн регистрации</dt>
+                    <dd><time dateTime={item.registrationDeadline}>{dateTime.format(new Date(item.registrationDeadline))}</time> (МСК)</dd>
+                  </div>
+                  {item.location && (
+                    <div>
+                      <dt>Место</dt>
+                      <dd>{item.location}</dd>
+                    </div>
+                  )}
+                </dl>
+                {organizerUrl && (
+                  <a
+                    href={organizerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn secondary detail-actions"
+                  >
+                    Сайт организатора <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </section>
+            </div>
+            <aside className="detail-sidebar" aria-label="Участие в событии">
+              <section className="entity-section">
+                <h2>Регистрация команды</h2>
+                <Registration hackathon={item} now={now} />
+              </section>
+            </aside>
+          </div>
         </article>
       )}
     </BrowseLayout>

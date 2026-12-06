@@ -12,6 +12,11 @@ import { BrowseLayout } from "@/shared/components/shared/layout/browse-layout"
 import { useViewer } from "@/shared/components/shared/layout/viewer-provider"
 import {
   formValue,
+  clearProjectRecovery,
+  projectRecoveryKey,
+  readProjectRecovery,
+  saveProjectRecovery,
+  useProjectRecoveryReady,
   readProjectFields,
   readProjectStatus,
   selectedProjectSkills,
@@ -22,8 +27,10 @@ import {
   validateVacancies,
   type SelectedSkill,
   type SelectedVacancy,
+  type ProjectRecovery,
 } from "@/shared/lib/project-form-submit"
-import { loginUrl } from "@/shared/lib/project-display"
+import { loginUrl, newProjectPath } from "@/shared/lib/project-display"
+import { PROFILE_PROJECTS_PATH } from "@/shared/lib/profile-routes"
 import { useProject, useProjectMutation } from "@/shared/lib/project-queries"
 import { ProjectStatus } from "@/types/enums"
 import type { IdeaView, ProjectDetail, ProjectFields } from "@/types/api"
@@ -33,13 +40,14 @@ import {
   FormSection,
   ProjectFormFooter,
   ProjectMediaField,
+  ProjectRecoveryNotice,
   RoleField,
   SkillsField,
   StatusField,
   VacanciesField,
 } from "./project-form-fields"
 
-function IdeaPicker({ viewerId }: { viewerId: number }) {
+function IdeaPicker({ viewerId, fromProfile }: { viewerId: number; fromProfile: boolean }) {
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(1)
   const query = useQuery({
@@ -80,7 +88,7 @@ function IdeaPicker({ viewerId }: { viewerId: number }) {
               {ideas.map((idea) => (
                 <div className="project-form-idea-row" key={idea.id}>
                   <strong>{idea.name}</strong>
-                  <Link href={`/projects/new?ideaId=${idea.id}`} className="btn secondary small">
+                  <Link href={newProjectPath(idea.id, fromProfile)} className="btn secondary small">
                     Выбрать
                   </Link>
                 </div>
@@ -113,13 +121,28 @@ function IdeaPicker({ viewerId }: { viewerId: number }) {
   )
 }
 
-function CommonProjectCreateForm({ viewerId, idea }: { viewerId: number; idea?: IdeaView }) {
+function CommonProjectCreateForm({
+  viewerId,
+  idea,
+  recoveryKey,
+  recovery,
+  fromProfile,
+  back,
+}: {
+  viewerId: number
+  idea?: IdeaView
+  recoveryKey: string
+  recovery?: ProjectRecovery
+  fromProfile: boolean
+  back: string
+}) {
   const router = useRouter()
-  const [skills, setSkills] = useState<SelectedSkill[]>([])
-  const [vacancies, setVacancies] = useState<SelectedVacancy[]>([])
-  const [status, setStatus] = useState(ProjectStatus.RECRUITMENT)
+  const [initial] = useState(recovery)
+  const [skills, setSkills] = useState<SelectedSkill[]>(initial?.input.skills ?? [])
+  const [vacancies, setVacancies] = useState<SelectedVacancy[]>(initial?.input.vacancies ?? [])
+  const [status, setStatus] = useState(initial?.input.status ?? ProjectStatus.RECRUITMENT)
   const [validation, setValidation] = useState("")
-  const { mutation, createdId } = useCreateProjectForm(viewerId, idea?.id)
+  const { mutation, createdId } = useCreateProjectForm(viewerId, recoveryKey, idea?.id, initial?.created)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -156,7 +179,8 @@ function CommonProjectCreateForm({ viewerId, idea }: { viewerId: number; idea?: 
         title="Создать проект"
         description="Представь свою идею, собери команду и начни совместную работу."
       />
-      {!idea && <IdeaPicker viewerId={viewerId} />}
+      {initial && <ProjectRecoveryNotice recoveryKey={recoveryKey} createdId={createdId ?? undefined} pending={mutation.isPending} />}
+      {!idea && !createdId && <IdeaPicker viewerId={viewerId} fromProfile={fromProfile} />}
       <fieldset className="project-form-content" disabled={mutation.isPending}>
         <FormSection
           title="Основная информация"
@@ -171,13 +195,14 @@ function CommonProjectCreateForm({ viewerId, idea }: { viewerId: number; idea?: 
           <FormField
             name="name"
             label="Название проекта"
-            initial={idea?.name}
+            initial={initial?.input.fields.name ?? idea?.name}
             required
             max={100}
             placeholder="Например, TeamPlatform"
           />
           <FormField
             name="slogan"
+            initial={initial?.input.fields.slogan}
             label="Краткое описание"
             max={160}
             placeholder="Опиши идею в одном предложении"
@@ -186,15 +211,15 @@ function CommonProjectCreateForm({ viewerId, idea }: { viewerId: number; idea?: 
           <FormField
             name="description"
             label="О проекте"
-            initial={idea?.description}
+            initial={initial?.input.fields.description ?? idea?.description}
             rows={6}
             placeholder="Какую проблему решает проект, что уже готово и чего хочешь достичь?"
           />
           <div className="project-form-grid">
-            <RoleField label="Твоя роль в проекте" />
+            <RoleField label="Твоя роль в проекте" initialId={initial?.input.roleId} />
             <StatusField value={status} onChange={setStatus} />
           </div>
-          <FormField name="contribution" label="Твой вклад" rows={4} max={1000} placeholder="Какие задачи ты выполняешь в проекте?" />
+          <FormField name="contribution" label="Твой вклад" initial={initial?.input.contribution} rows={4} max={1000} placeholder="Какие задачи ты выполняешь в проекте?" />
         </FormSection>
         <FormSection
           title="Технологии и команда"
@@ -217,17 +242,19 @@ function CommonProjectCreateForm({ viewerId, idea }: { viewerId: number; idea?: 
         >
           <FormField
             name="projectUrl"
+            initial={initial?.input.fields.projectUrl}
             label="Ссылка на проект"
             type="url"
             max={500}
             placeholder="https://..."
           />
-          <FormField name="partners" label="Партнёры" placeholder="Названия через запятую" />
+          <FormField name="partners" label="Партнёры" initial={initial?.input.fields.partners?.join(", ")} placeholder="Названия через запятую" />
         </FormSection>
-        <ProjectMediaField />
+        <ProjectMediaField videoUrl={initial?.input.fields.videoUrl} />
       </fieldset>
       <ProjectFormFooter
-        back="/projects"
+        recoveryKey={recoveryKey}
+        back={back}
         submitLabel="Создать проект"
         pending={mutation.isPending}
         error={validation || (mutation.isError ? apiErrorMessage(mutation.error) : "")}
@@ -237,8 +264,10 @@ function CommonProjectCreateForm({ viewerId, idea }: { viewerId: number; idea?: 
   )
 }
 
-export function NewProjectForm({ ideaId }: { ideaId?: number }) {
+export function NewProjectForm({ ideaId, fromProfile = false }: { ideaId?: number; fromProfile?: boolean }) {
   const viewer = useViewer()
+  const back = fromProfile ? PROFILE_PROJECTS_PATH : "/projects"
+  const ready = useProjectRecoveryReady()
   const idea = useQuery({
     queryKey: ["ideas", "detail", ideaId],
     queryFn: () => ideasApi.get(ideaId!),
@@ -246,12 +275,12 @@ export function NewProjectForm({ ideaId }: { ideaId?: number }) {
   })
   if (!viewer)
     return (
-      <BrowseLayout title="Новый проект" back="/projects">
+      <BrowseLayout title="Новый проект" back={back}>
         <div className="empty-tab">
           <p>Войдите, чтобы продолжить.</p>
           <Link
             className="btn primary"
-            href={loginUrl(`/projects/new${ideaId ? `?ideaId=${ideaId}` : ""}`)}
+            href={loginUrl(newProjectPath(ideaId, fromProfile))}
           >
             Войти
           </Link>
@@ -260,7 +289,7 @@ export function NewProjectForm({ ideaId }: { ideaId?: number }) {
     )
   if (ideaId && !idea.data)
     return (
-      <BrowseLayout title="Новый проект" back="/projects">
+      <BrowseLayout title="Новый проект" back={back}>
         <div className="empty-tab">
           <p>{idea.isError ? apiErrorMessage(idea.error) : "Загружаем идею…"}</p>
           {idea.isError && (
@@ -271,9 +300,11 @@ export function NewProjectForm({ ideaId }: { ideaId?: number }) {
         </div>
       </BrowseLayout>
     )
-  if (idea.data && (idea.data.authorId !== viewer.id || idea.data.projectId))
+  const recoveryKey = projectRecoveryKey(viewer.id, `new:${ideaId ?? "project"}`)
+  const recovery = ready ? readProjectRecovery(recoveryKey) : undefined
+  if (idea.data && (idea.data.authorId !== viewer.id || (ready && idea.data.projectId && idea.data.projectId !== recovery?.created?.id)))
     return (
-      <BrowseLayout title="Новый проект" back="/projects">
+      <BrowseLayout title="Новый проект" back={back}>
         <div className="empty-tab">
           <h2>Идею нельзя преобразовать</h2>
           <p>Проект можно создать из собственной свободной идеи.</p>
@@ -286,23 +317,28 @@ export function NewProjectForm({ ideaId }: { ideaId?: number }) {
       </BrowseLayout>
     )
   return (
-    <BrowseLayout title="Проекты › Создание" back="/projects">
-      <CommonProjectCreateForm
+    <BrowseLayout title="Проекты › Создание" back={back}>
+      {ready && <CommonProjectCreateForm
         key={ideaId ?? "new"}
         viewerId={viewer.id}
         idea={ideaId ? idea.data : undefined}
-      />
+        recoveryKey={recoveryKey}
+        recovery={recovery}
+        fromProfile={fromProfile}
+        back={back}
+      />}
     </BrowseLayout>
   )
 }
 
-function CommonProjectEditForm({ project }: { project: ProjectDetail }) {
+function CommonProjectEditForm({ project, recoveryKey }: { project: ProjectDetail; recoveryKey: string }) {
   const router = useRouter()
   const member = project.projectMembers.find((item) => item.userId === project.authorId)
-  const [status, setStatus] = useState(project.status)
-  const [skills, setSkills] = useState(() => selectedProjectSkills(project))
+  const [initial] = useState(() => readProjectRecovery(recoveryKey)?.input)
+  const [status, setStatus] = useState(initial?.status ?? project.status)
+  const [skills, setSkills] = useState(() => initial?.skills ?? selectedProjectSkills(project))
   const [originalVacancies] = useState(() => project.projectOpenRoles.map(({ role, slots }) => ({ id: role.id, name: role.name, slots })))
-  const [vacancies, setVacancies] = useState(originalVacancies)
+  const [vacancies, setVacancies] = useState(initial?.vacancies ?? originalVacancies)
   const [validation, setValidation] = useState("")
   const mutation = useProjectMutation(
     async ({
@@ -336,8 +372,11 @@ function CommonProjectEditForm({ project }: { project: ProjectDetail }) {
     const error = validateProjectFields(fields) || (!Number.isInteger(roleId) || roleId < 1 ? "Выберите свою роль в проекте." : "") || validateVacancies(vacancies, originalVacancies)
     setValidation(error)
     if (error || mutation.isPending) return
+    const submission = { fields, status: readProjectStatus(data, status), skills, roleId, contribution: formValue(data, "contribution"), vacancies }
+    saveProjectRecovery(recoveryKey, submission)
     try {
-      await mutation.mutateAsync({ fields, status: readProjectStatus(data, status), skills, roleId, contribution: formValue(data, "contribution") })
+      await mutation.mutateAsync(submission)
+      clearProjectRecovery(recoveryKey)
       router.push(back)
       router.refresh()
     } catch {
@@ -351,28 +390,29 @@ function CommonProjectEditForm({ project }: { project: ProjectDetail }) {
         title="Редактировать проект"
         description="Обнови информацию, статус, технологии или медиа проекта."
       />
+      {initial && <ProjectRecoveryNotice recoveryKey={recoveryKey} pending={mutation.isPending} />}
       <fieldset className="project-form-content" disabled={mutation.isPending}>
         <FormSection title="Основная информация">
           <FormField
             name="name"
             label="Название проекта"
-            initial={project.name}
+            initial={initial?.fields.name ?? project.name}
             required
             max={100}
           />
           <FormField
             name="slogan"
             label="Краткое описание"
-            initial={project.slogan}
+            initial={initial?.fields.slogan ?? project.slogan}
             max={160}
             hint="До 160 символов"
           />
-          <FormField name="description" label="О проекте" initial={project.description} rows={6} />
+          <FormField name="description" label="О проекте" initial={initial?.fields.description ?? project.description} rows={6} />
           <div className="project-form-grid">
-            <RoleField label="Твоя роль в проекте" initial={member?.role} />
+            <RoleField label="Твоя роль в проекте" initial={member?.role} initialId={initial?.roleId} />
             <StatusField value={status} onChange={setStatus} />
           </div>
-          <FormField name="contribution" label="Твой вклад" initial={member?.contribution} rows={4} max={1000} />
+          <FormField name="contribution" label="Твой вклад" initial={initial?.contribution ?? member?.contribution} rows={4} max={1000} />
         </FormSection>
         <FormSection title="Технологии и команда">
           <SkillsField value={skills} onChange={setSkills} disabled={mutation.isPending} />
@@ -382,15 +422,16 @@ function CommonProjectEditForm({ project }: { project: ProjectDetail }) {
           <FormField
             name="projectUrl"
             label="Ссылка на проект"
-            initial={project.projectUrl}
+            initial={initial?.fields.projectUrl ?? project.projectUrl}
             type="url"
             max={500}
           />
-          <FormField name="partners" label="Партнёры" initial={project.partners?.join(", ")} />
+          <FormField name="partners" label="Партнёры" initial={(initial?.fields.partners ?? project.partners)?.join(", ")} />
         </FormSection>
-        <ProjectMediaField videoUrl={project.videoUrl} />
+        <ProjectMediaField videoUrl={initial?.fields.videoUrl ?? project.videoUrl} />
       </fieldset>
       <ProjectFormFooter
+        recoveryKey={recoveryKey}
         back={back}
         submitLabel="Сохранить"
         pending={mutation.isPending}
@@ -403,6 +444,7 @@ function CommonProjectEditForm({ project }: { project: ProjectDetail }) {
 export function EditProjectForm({ id }: { id: number }) {
   const query = useProject(id)
   const viewer = useViewer()
+  const ready = useProjectRecoveryReady()
   const back = `/projects/${id}`
   return (
     <BrowseLayout title="Редактирование проекта" back={back}>
@@ -420,9 +462,9 @@ export function EditProjectForm({ id }: { id: number }) {
           <h2>Недостаточно прав</h2>
           <p>Редактировать проект может только автор.</p>
         </div>
-      ) : (
-        <CommonProjectEditForm key={id} project={query.data} />
-      )}
+      ) : viewer && ready ? (
+        <CommonProjectEditForm key={id} project={query.data} recoveryKey={projectRecoveryKey(viewer.id, `edit:${id}`)} />
+      ) : null}
     </BrowseLayout>
   )
 }

@@ -59,7 +59,11 @@ export const apiEndpoints = {
     comment: (id: number, postId: number, commentId: number) =>
       `${post(id, postId)}/comments/${commentId}`,
   },
-  teams: { mine: "/api/teams/me" },
+  teams: {
+    mine: "/api/teams/me",
+    create: "/api/teams",
+    detail: (id: number) => `/api/teams/${id}`,
+  },
   hackathons: {
     list: "/api/hackathons",
     detail: hackathon,

@@ -23,6 +23,68 @@ test("catalog loads server data and respects filters", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Вступить в проект" })).toBeVisible()
 })
 
+test("catalog restores search and filters from its shareable URL", async ({ page }) => {
+  await page.goto("/projects?q=Тестовый&status=RECRUITMENT")
+  await expect(page.getByRole("searchbox", { name: "Поиск по проектам" })).toHaveValue("Тестовый")
+  await expect(page.getByRole("heading", { name: "Тестовый каталог" })).toBeVisible()
+  await page.getByRole("button", { name: "В работе", exact: true }).click()
+  await expect(page).toHaveURL(/status=IN_PROGRESS/)
+  await page.reload()
+  await expect(page.getByRole("button", { name: "В работе", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible()
+})
+
+test("mobile profile save remains above navigation and dirty edits are guarded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, "owner", "/user/settings/profile-edit")
+  const save = page.getByRole("button", { name: "Сохранить изменения" })
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(async () => {
+    const button = await save.boundingBox()
+    const nav = await page.locator(".account-mobile-nav").boundingBox()
+    return !!button && !!nav && button.y + button.height <= nav.y
+  }).toBe(true)
+  await save.click({ trial: true })
+  const bio = page.locator("#profile-bio")
+  await bio.fill("Несохранённое описание")
+  page.once("dialog", (dialog) => dialog.dismiss())
+  await page.locator(".account-mobile-nav").getByRole("link", { name: "Команды" }).click()
+  await expect(page).toHaveURL(/\/user\/settings\/profile-edit$/)
+  await expect(bio).toHaveValue("Несохранённое описание")
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.locator(".account-mobile-nav").getByRole("link", { name: "Команды" }).click()
+  await expect(page).toHaveURL(/\/teams$/)
+})
+
+test("project creation restores the submitted data after a failed follow-up and reload", async ({ page }) => {
+  await signIn(page, "owner", "/projects/new")
+  let created = 0
+  await page.route("**/backend/api/projects", async (route) => {
+    if (route.request().method() === "POST") created++
+    await route.continue()
+  })
+  const failContribution = "**/backend/api/projects/*/members/me"
+  await page.route(failContribution, (route) => route.fulfill({ status: 503, json: { error: "Временный сбой" } }))
+  await page.locator("#name").fill("Проект восстановления")
+  await page.locator("#roleId").selectOption("1")
+  await page.locator("#contribution").fill("Сохранённый вклад")
+  await page.locator("#videoUrl").fill("https://example.test/recovery-video")
+  await page.getByRole("button", { name: "Добавить React", exact: true }).click()
+  await page.getByRole("button", { name: "Создать проект", exact: true }).click()
+  await expect(page.locator(".project-form-error")).toContainText("Проект уже создан")
+  await page.reload()
+  await expect(page.getByText("Восстановлены данные предыдущей попытки сохранения.", { exact: false })).toBeVisible()
+  await expect(page.locator("#name")).toHaveValue("Проект восстановления")
+  await expect(page.locator("#roleId")).toHaveValue("1")
+  await expect(page.locator("#contribution")).toHaveValue("Сохранённый вклад")
+  await expect(page.locator("#videoUrl")).toHaveValue("https://example.test/recovery-video")
+  await expect(page.getByRole("button", { name: "Убрать React" })).toBeVisible()
+  await page.unroute(failContribution)
+  await page.getByRole("button", { name: "Завершить сохранение" }).click()
+  await expect(page.getByRole("heading", { name: "Проект восстановления" })).toBeVisible()
+  expect(created).toBe(1)
+})
+
 test("owner, applicant and invitations use the complete project workflow", async ({
   browser,
   baseURL,

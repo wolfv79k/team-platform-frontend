@@ -130,3 +130,8 @@
   position: static;
   flex-wrap: wrap;
 }
+
+.profile-settings .form-footer > [role="alert"],
+.profile-settings .form-footer > [role="status"] {
+  flex-basis: 100%;
+}

@@ -88,6 +88,25 @@
   margin-top: 5px;
 }
 
+:where(.site-surface) .member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+:where(.site-surface) .member-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:where(.site-surface) .member-row small {
+  color: var(--secondary);
+  font-size: 12px;
+}
+
 :where(.site-surface) .project-member-item .project-action-row,
 :where(.site-surface) .project-application .project-action-row {
   margin-top: 12px;
@@ -1004,5 +1023,260 @@
 
   :where(.site-surface) .event-row .entity-row-footer {
     gap: 9px;
+  }
+}
+
+:where(.site-surface) .detail-page {
+  padding: clamp(16px, 3vw, 32px) clamp(16px, 3vw, 32px) 48px;
+}
+
+:where(.site-surface) .detail-hero {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+:where(.site-surface) .detail-hero-content {
+  padding: clamp(16px, 3vw, 28px);
+}
+
+:where(.site-surface) .detail-hero .project-detail-photo img {
+  max-height: 260px;
+}
+
+:where(.site-surface) .detail-hero .entity-heading,
+:where(.site-surface) .detail-hero .project-identity {
+  align-items: flex-start;
+  gap: clamp(10px, 2vw, 16px);
+}
+
+:where(.site-surface) .detail-hero .entity-mark,
+:where(.site-surface) .detail-hero .project-logo {
+  width: clamp(40px, 6vw, 52px);
+  height: clamp(40px, 6vw, 52px);
+  border-radius: 10px;
+}
+
+:where(.site-surface) .detail-hero .detail-title {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 20px;
+  margin: 0;
+}
+
+:where(.site-surface) .detail-hero .project-identity {
+  flex: 1 1 350px;
+}
+
+:where(.site-surface) .detail-hero h1 {
+  font-size: clamp(23px, 3vw, 34px);
+  font-weight: 650;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+:where(.site-surface) .detail-hero p {
+  max-width: 62ch;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+:where(.site-surface) .detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  margin-top: 8px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+:where(.site-surface) .detail-actions {
+  margin-top: 16px;
+}
+
+:where(.site-surface) .detail-actions:empty {
+  display: none;
+}
+
+:where(.site-surface) .detail-hero .detail-actions > .project-action-row {
+  margin-top: 10px;
+}
+
+:where(.site-surface) .detail-hero .detail-actions > .project-action-row:first-child {
+  margin-top: 0;
+}
+
+:where(.site-surface) .detail-hero .field-error {
+  margin-top: 8px;
+  color: var(--error);
+}
+
+:where(.site-surface) .detail-help {
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+:where(.site-surface) .detail-page .detail-tabs {
+  gap: clamp(12px, 3vw, 28px);
+  margin: 16px 0 24px;
+  overflow: visible;
+}
+
+:where(.site-surface) .detail-page .detail-tabs > button {
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: clamp(12px, 1.3vw, 13px);
+  text-align: left;
+  white-space: normal;
+}
+
+:where(.site-surface) .detail-columns {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+:where(.site-surface) .detail-page .detail-tabs + .detail-columns {
+  margin-top: 0;
+}
+
+:where(.site-surface) .detail-content,
+:where(.site-surface) .detail-sidebar {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+:where(.site-surface) .detail-page .detail-content > *,
+:where(.site-surface) .detail-page .detail-sidebar > * {
+  min-width: 0;
+  margin: 0;
+}
+
+:where(.site-surface) .detail-content > .entity-section + .entity-section {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+
+:where(.site-surface) .detail-page .entity-section > h2,
+:where(.site-surface) .detail-page .content-section-heading h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+:where(.site-surface) .detail-content .entity-section > .flex-between h2 {
+  margin: 0;
+}
+
+:where(.site-surface) .detail-content .entity-section > .flex-between {
+  margin-bottom: 10px;
+}
+
+:where(.site-surface) .detail-page .entity-section .reading {
+  max-width: 64ch;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+:where(.site-surface) .detail-sidebar > .entity-section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--surface);
+}
+
+:where(.site-surface) .detail-page .detail-sidebar > .entity-section > h2 {
+  font-size: 15px;
+}
+
+:where(.site-surface) .detail-sidebar .btn {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:where(.site-surface) .detail-sidebar .project-inline-form {
+  background: var(--canvas);
+}
+
+:where(.site-surface) .detail-sidebar .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.site-surface) .detail-sidebar .open-role {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: start;
+}
+
+:where(.site-surface) .detail-sidebar .open-role > :nth-child(n + 3) {
+  grid-column: 2;
+  justify-self: start;
+}
+
+:where(.site-surface) .detail-sidebar .open-role > .project-action-row {
+  justify-content: flex-start;
+}
+
+:where(.site-surface) .detail-related-link {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+
+:where(.site-surface) .detail-related-link svg {
+  flex: none;
+}
+
+:where(.site-surface) .event-schedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+:where(.site-surface) .event-schedule dt {
+  margin-bottom: 4px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+:where(.site-surface) .event-schedule dd {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 370px) {
+  :where(.site-surface) .event-schedule {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  :where(.site-surface) .detail-hero .detail-title > .tag {
+    margin: 0 0 0 50px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :where(.site-surface) .detail-columns {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 26vw, 280px);
+  }
+
+  :where(.site-surface) .detail-community .detail-sidebar {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }

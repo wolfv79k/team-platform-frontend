@@ -24,6 +24,7 @@ export function SignOutButton() {
     <>
       <button
         type="button"
+        data-leaves-page
         onClick={logout}
         disabled={pending}
         className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-left text-compact text-account-copy hover:bg-account-interaction disabled:cursor-wait disabled:opacity-60"

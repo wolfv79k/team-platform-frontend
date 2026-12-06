@@ -53,10 +53,11 @@ export async function submitAuth(
   const email = emailFrom(data.get("email"))
   const password = data.get("password")
   if (!email) return { error: "Проверьте адрес электронной почты." }
-  if (typeof password !== "string" || !password || password.length > 1024) {
+  if (typeof password !== "string" || !password) {
     return { error: "Введите пароль." }
   }
   if (mode === "login") {
+    if (password.length > 1024) return { error: "Введите пароль." }
     const result = await startSession("credentials", { email, password }, callbackUrl)
     if (result.error && result.code === "email_not_verified") {
       return { verification: { email, verificationEmailSent: null } }
@@ -70,10 +71,10 @@ export async function submitAuth(
   const locationId = Number(data.get("locationId"))
   const usernameError = validateProfileUsername(username)
   if (usernameError) return { error: usernameError }
-  if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+  if (password.length < 8 || password.length > 72 || new TextEncoder().encode(password).length > 72) {
     return {
-      error:
-        "Используйте не менее 8 символов. Для длинного пароля подойдут латинские буквы и цифры.",
+      error: "Введите не менее 8 символов и уложитесь в 72 байта.",
+      code: "invalid_registration_password",
     }
   }
   if (!Number.isSafeInteger(locationId) || locationId < 1 || locationId > 2147483647) {

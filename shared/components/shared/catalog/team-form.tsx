@@ -1,47 +1,49 @@
 "use client"
 
+import "@/app/styles/forms.css"
+import Link from "next/link"
 import { useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Pencil, Users } from "lucide-react"
 import { BrowseLayout } from "@/shared/components/shared/layout/browse-layout"
-import {
-  FormField,
-  FormHeading,
-  FormSection,
-  ProjectFormFooter,
-  SkillsField,
-} from "./project-form-fields"
-import { formValue, type SelectedSkill } from "@/shared/lib/project-form-submit"
-import { TeamPreviewNotice, useTeamPreview, type TeamView } from "./team-preview-provider"
+import { useViewer } from "@/shared/components/shared/layout/viewer-provider"
+import { apiErrorMessage } from "@/services/api-error"
+import { teamsApi } from "@/services/teams.api"
+import { loginUrl } from "@/shared/lib/project-display"
+import { formValue } from "@/shared/lib/project-form-submit"
+import { teamKeys, useTeam } from "@/shared/lib/team-queries"
+import type { TeamDetail, TeamInput } from "@/types/api"
+import { FormField, FormHeading, FormSection, ProjectFormFooter } from "./project-form-fields"
 
-function TeamEditor({ team }: { team?: TeamView }) {
+function TeamEditor({ viewerId, team }: { viewerId: number; team?: TeamDetail }) {
   const router = useRouter()
-  const preview = useTeamPreview()
-  const [skills, setSkills] = useState<SelectedSkill[]>(
-    () => team?.teamSkills.map(({ skill, skillLevel }) => ({ ...skill, level: skillLevel })) ?? [],
-  )
+  const client = useQueryClient()
   const [error, setError] = useState("")
   const back = team ? `/teams/${team.id}` : "/teams"
+  const mutation = useMutation({
+    mutationFn: (input: TeamInput) =>
+      team ? teamsApi.update(team.id, input) : teamsApi.create(input),
+    onSuccess: (saved) => {
+      client.setQueryData(teamKeys.detail(viewerId, saved.id), saved)
+      void client.invalidateQueries({ queryKey: teamKeys.mine(viewerId) })
+      router.replace(`/teams/${saved.id}`)
+    },
+  })
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (mutation.isPending || mutation.isSuccess) return
+
     const data = new FormData(event.currentTarget)
-    const input = {
-      name: formValue(data, "name"),
-      description: formValue(data, "description"),
-      skills,
+    const name = formValue(data, "name")
+    if (!name || [...name].length > 100) {
+      setError("Укажи название команды до 100 символов.")
+      return
     }
-    try {
-      if (team) {
-        preview.edit(team.id, input)
-        router.push(back)
-      } else {
-        const id = preview.create(input)
-        router.push(`/teams/${id}`)
-      }
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Не удалось сохранить изменения.")
-    }
+
+    setError("")
+    mutation.mutate({ name, description: formValue(data, "description") || null })
   }
 
   return (
@@ -51,63 +53,63 @@ function TeamEditor({ team }: { team?: TeamView }) {
         title={team ? "Редактировать команду" : "Создать команду"}
         description="Объедини людей для совместной работы и участия в хакатонах."
       />
-      <TeamPreviewNotice />
-      <FormSection title="Основная информация">
-        <FormField
-          name="name"
-          label="Название команды"
-          required
-          max={100}
-          initial={team?.name}
-          placeholder="Как вас будут знать"
-        />
-        <FormField
-          name="description"
-          label="О команде"
-          rows={5}
-          initial={team?.description}
-          placeholder="Чем занимаетесь и кого будете рады видеть"
-        />
-      </FormSection>
-      <FormSection
-        title="Технологии команды"
-        description="Выбери технологии и уровень навыков команды."
-      >
-        <SkillsField
-          id="team-skill-search"
-          value={skills}
-          onChange={setSkills}
-          dictionary={preview.skills}
-        />
-      </FormSection>
+      <fieldset className="project-form-content" disabled={mutation.isPending || mutation.isSuccess}>
+        <FormSection title="Основная информация">
+          <FormField
+            name="name"
+            label="Название команды"
+            required
+            initial={team?.name}
+            placeholder="Как вас будут знать"
+          />
+          <FormField
+            name="description"
+            label="О команде"
+            rows={5}
+            initial={team?.description}
+            placeholder="Чем занимается команда"
+          />
+        </FormSection>
+      </fieldset>
       <ProjectFormFooter
         back={back}
-        submitLabel={team ? "Сохранить в демо" : "Создать в демо"}
-        pending={false}
-        error={error}
+        submitLabel={team ? "Сохранить изменения" : "Создать команду"}
+        pending={mutation.isPending || mutation.isSuccess}
+        error={error || (mutation.isError ? apiErrorMessage(mutation.error) : "")}
       />
     </form>
   )
 }
 
 export default function TeamForm({ id }: { id?: number }) {
-  const { teams, viewerId } = useTeamPreview()
-  const team = teams.find((item) => item.id === id)
-  const unavailable = id !== undefined && (!team || team.captainId !== viewerId)
+  const viewer = useViewer()
+  const query = useTeam(viewer?.id, id)
+  const editing = id !== undefined
   return (
     <BrowseLayout
-      title={id === undefined ? "Команды › Создание" : "Редактирование команды"}
-      back={id === undefined ? "/teams" : `/teams/${id}`}
+      title={editing ? "Редактирование команды" : "Команды › Создание"}
+      back={editing ? `/teams/${id}` : "/teams"}
     >
-      {unavailable ? (
-        <section className="project-form">
-          <TeamPreviewNotice />
-          <div className="empty-tab">
-            <h2>{team ? "Редактировать может капитан" : "Команда не найдена"}</h2>
-          </div>
-        </section>
+      {!viewer ? (
+        <div className="empty-tab">
+          <h1>{editing ? "Редактирование команды" : "Создание команды"}</h1>
+          <p>Войди, чтобы продолжить.</p>
+          <Link className="btn primary" href={loginUrl(editing ? `/teams/${id}/edit` : "/teams/new")}>
+            Войти
+          </Link>
+        </div>
+      ) : editing && query.isPending ? (
+        <div className="empty-tab" role="status">Загружаем команду…</div>
+      ) : editing && query.isError ? (
+        <div className="empty-tab">
+          <h1>Не удалось открыть команду</h1>
+          <p role="alert">{apiErrorMessage(query.error)}</p>
+          <button type="button" className="btn secondary" onClick={() => query.refetch()}>
+            Повторить
+          </button>
+        </div>
       ) : (
-        <TeamEditor key={`${id ?? "new"}-${viewerId}`} team={team} />
+        <TeamEditor key={id ?? "new"} viewerId={viewer.id} team={query.data} />
       )}
     </BrowseLayout>
   )

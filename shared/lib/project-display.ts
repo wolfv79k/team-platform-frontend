@@ -34,6 +34,14 @@ export function httpUrl(value?: string | null) {
   }
 }
 export const loginUrl = (path: string) => `/login?callbackUrl=${encodeURIComponent(path)}`
+
+export function newProjectPath(ideaId?: number, fromProfile = false) {
+  const search = new URLSearchParams()
+  if (ideaId) search.set("ideaId", String(ideaId))
+  if (fromProfile) search.set("from", "profile")
+  return search.size ? `/projects/new?${search}` : "/projects/new"
+}
+
 export function parseProjectId(value: string) {
   return /^\d+$/.test(value) &&
     Number.isSafeInteger(Number(value)) &&

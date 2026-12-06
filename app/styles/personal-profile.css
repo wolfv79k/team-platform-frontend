@@ -47,3 +47,18 @@
   min-width: 32px;
   min-height: 32px;
 }
+
+@media (max-width: 1023px) {
+  .account-surface {
+    --account-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--account-nav-height);
+  }
+
+  .account-surface .account-mobile-nav {
+    height: var(--account-nav-height);
+  }
+
+  .account-surface .center-column {
+    padding-bottom: 0;
+  }
+}

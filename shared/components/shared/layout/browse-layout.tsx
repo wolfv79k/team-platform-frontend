@@ -15,8 +15,8 @@ import { sections } from "@/shared/lib/site-sections"
 export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="logo">
-      <span className="brand-mark" />
-      <span>Название</span>
+      <span className="brand-mark" aria-hidden="true" />
+      <span>TeamPlatform</span>
     </Link>
   )
 }

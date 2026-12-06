@@ -5,42 +5,29 @@ import "@/app/styles/forms.css"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Lightbulb, Users } from "lucide-react"
+import { ArrowRight, Lightbulb, Users } from "lucide-react"
 import axios from "axios"
 import { ideasApi } from "@/services/ideas.api"
 import { communitiesApi } from "@/services/communities.api"
 import { apiErrorMessage } from "@/services/api-error"
 import { BrowseLayout } from "@/shared/components/shared/layout/browse-layout"
 import { useViewer } from "@/shared/components/shared/layout/viewer-provider"
-import { ProfileAvatar } from "@/shared/components/shared/profile/profile-media"
 import { plural } from "@/shared/lib/catalog-preview"
 import {
   collectionKeys,
   useCollectionDetail,
   type CollectionKind,
 } from "@/shared/lib/collection-queries"
-import { loginUrl } from "@/shared/lib/project-display"
-import type { CommunityView, IdeaView, PublicUser } from "@/types/api"
+import { loginUrl, newProjectPath } from "@/shared/lib/project-display"
+import type { CommunityView, IdeaView } from "@/types/api"
 import { Tag } from "./catalog-tags"
 import { CommunityPosts } from "./community-posts"
+import { DetailAuthor } from "./detail-author"
 
-function Author({ user, label }: { user: PublicUser; label: string }) {
-  const name = user.name || user.username
-  return (
-    <section className="entity-section">
-      <h2>{label}</h2>
-      <div className="member-row">
-        <ProfileAvatar name={name} url={user.avatarUrl} size={40} />
-        <div>
-          <Link href={`/${encodeURIComponent(user.username)}`}>
-            <strong>{name}</strong>
-          </Link>
-          <small>@{user.username}</small>
-        </div>
-      </div>
-    </section>
-  )
-}
+const ideaDate = new Intl.DateTimeFormat("ru-RU", {
+  dateStyle: "long",
+  timeZone: "Europe/Moscow",
+})
 
 function OwnerActions({ kind, id, name }: { kind: CollectionKind; id: number; name: string }) {
   const client = useQueryClient()
@@ -86,47 +73,51 @@ function IdeaDetail({ idea }: { idea: IdeaView }) {
   const viewer = useViewer()
   const owner = viewer?.id === idea.authorId
   return (
-    <article className="entity-detail idea-detail">
-      <div className="entity-heading">
-        <span className="entity-mark" aria-hidden="true">
-          <Lightbulb size={30} />
-        </span>
-        <div>
-          <h1>{idea.name}</h1>
-          <p>
-            {new Intl.DateTimeFormat("ru-RU", {
-              dateStyle: "long",
-              timeZone: "Europe/Moscow",
-            }).format(new Date(idea.createdAt))}
-          </p>
+    <article className="entity-detail detail-page">
+      <header className="detail-hero detail-hero-content">
+        <div className="entity-heading">
+          <span className="entity-mark" aria-hidden="true">
+            <Lightbulb size={25} />
+          </span>
+          <div>
+            <h1>{idea.name}</h1>
+            <p><time dateTime={idea.createdAt}>{ideaDate.format(new Date(idea.createdAt))}</time></p>
+          </div>
         </div>
-      </div>
-      <section className="entity-section mt-6">
-        <h2>Описание идеи</h2>
-        <p className="reading whitespace-pre-wrap">
-          {idea.description || "Описание пока не добавлено."}
-        </p>
-      </section>
-      <Author user={idea.author} label="Автор идеи" />
-      <section className="entity-section">
-        <h2>Проект по идее</h2>
-        {idea.projectId ? (
-          <Link className="btn secondary" href={`/projects/${idea.projectId}`}>
-            {idea.project?.name || "Открыть проект"}
-          </Link>
-        ) : owner ? (
-          <Link className="btn primary" href={`/projects/new?ideaId=${idea.id}`}>
-            Создать проект из идеи
-          </Link>
-        ) : (
-          <p className="reading">Проект пока не создан.</p>
+        {owner && (
+          <div className="detail-actions">
+            <OwnerActions kind="ideas" id={idea.id} name={idea.name} />
+          </div>
         )}
-      </section>
-      {owner && (
-        <section className="entity-section">
-          <OwnerActions kind="ideas" id={idea.id} name={idea.name} />
-        </section>
-      )}
+      </header>
+      <div className="detail-columns">
+        <div className="detail-content">
+          <section className="entity-section">
+            <h2>Описание идеи</h2>
+            <p className="reading whitespace-pre-wrap">
+              {idea.description || "Описание пока не добавлено."}
+            </p>
+          </section>
+        </div>
+        <aside className="detail-sidebar" aria-label="Сведения об идее">
+          <DetailAuthor user={idea.author} label="Автор идеи" />
+          <section className="entity-section">
+            <h2>Проект по идее</h2>
+            {idea.projectId ? (
+              <Link className="btn secondary detail-related-link" href={`/projects/${idea.projectId}`}>
+                <span>{idea.project?.name || "Открыть проект"}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ) : owner ? (
+              <Link className="btn primary" href={newProjectPath(idea.id)}>
+                Создать проект из идеи
+              </Link>
+            ) : (
+              <p className="reading">Проект пока не создан.</p>
+            )}
+          </section>
+        </aside>
+      </div>
     </article>
   )
 }
@@ -195,7 +186,7 @@ function CommunityMembership({ community }: { community: CommunityView }) {
         )}
       </div>
       {membership.data === null && (
-        <small className="reading">Статус участия пока недоступен в API.</small>
+        <small className="detail-help">Если ты уже участник, здесь можно выйти.</small>
       )}
       {mutation.isPending && <small role="status">Обновляем участие…</small>}
       {mutation.isError && (
@@ -215,32 +206,40 @@ function CommunityMembership({ community }: { community: CommunityView }) {
 function CommunityDetail({ community }: { community: CommunityView }) {
   const viewer = useViewer()
   return (
-    <article className="entity-detail">
-      <div className="entity-heading">
-        <span className="entity-mark community" aria-hidden="true">
-          <Users size={30} />
-        </span>
-        <div>
-          <h1>{community.name}</h1>
-          <p>{plural(community.membersCount, "участник", "участника", "участников")}</p>
+    <article className="entity-detail detail-page">
+      <header className="detail-hero detail-hero-content">
+        <div className="entity-heading">
+          <span className="entity-mark" aria-hidden="true">
+            <Users size={25} />
+          </span>
+          <div>
+            <h1>{community.name}</h1>
+            <p>{plural(community.membersCount, "участник", "участника", "участников")}</p>
+          </div>
+        </div>
+        <div className="detail-actions">
+          <CommunityMembership key={viewer?.id ?? "guest"} community={community} />
+          {viewer?.id === community.creatorId && (
+            <OwnerActions kind="communities" id={community.id} name={community.name} />
+          )}
+        </div>
+      </header>
+      <div className="detail-columns detail-community">
+        <div className="detail-content">
+          <section className="entity-section">
+            <h2>О сообществе</h2>
+            <p className="reading whitespace-pre-wrap">
+              {community.description || "Описание пока не добавлено."}
+            </p>
+          </section>
+        </div>
+        <aside className="detail-sidebar" aria-label="Сведения о сообществе">
+          <DetailAuthor user={community.creator} label="Создатель сообщества" />
+        </aside>
+        <div className="detail-content">
+          <CommunityPosts community={community} />
         </div>
       </div>
-      <div className="mt-4">
-        <CommunityMembership key={viewer?.id ?? "guest"} community={community} />
-      </div>
-      <section className="entity-section mt-6">
-        <h2>О сообществе</h2>
-        <p className="reading whitespace-pre-wrap">
-          {community.description || "Описание пока не добавлено."}
-        </p>
-      </section>
-      <Author user={community.creator} label="Создатель сообщества" />
-      {viewer?.id === community.creatorId && (
-        <section className="entity-section">
-          <OwnerActions kind="communities" id={community.id} name={community.name} />
-        </section>
-      )}
-      <CommunityPosts community={community} />
     </article>
   )
 }

@@ -776,8 +776,9 @@ body {
   outline-offset: 2px;
 }
 
-:where(.site-surface) .searchbox input:focus-visible {
+:where(.site-surface) .searchbox input:focus {
   outline: none;
+  box-shadow: none;
 }
 
 :where(.site-surface) .avatar {
@@ -866,7 +867,7 @@ body {
   height: 28px;
 }
 
-:where(.site-surface) .empty-tab h2 {
+:where(.site-surface) .empty-tab :is(h1, h2) {
   font-size: 18px;
 }
 
@@ -933,7 +934,7 @@ body {
     padding: 55px 24px;
   }
 
-  :where(.site-surface) .empty-tab h2 {
+  :where(.site-surface) .empty-tab :is(h1, h2) {
     font-size: 17px;
   }
 }

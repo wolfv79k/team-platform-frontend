@@ -46,7 +46,7 @@ export default function ProfileNavigation() {
           <span className="grid size-[27px] place-items-center rounded-[7px] bg-account-ink">
             <span className="size-[13px] rounded-xs border border-account-page" />
           </span>
-          Название
+          TeamPlatform
         </Link>
         <nav
           aria-label="Основная навигация"
@@ -74,7 +74,7 @@ export default function ProfileNavigation() {
       </aside>
       <nav
         aria-label="Основная навигация"
-        className={`fixed inset-x-0 bottom-0 z-40 grid ${admin ? "grid-cols-6" : "grid-cols-5"} border-t border-account-stroke bg-account-page pb-[env(safe-area-inset-bottom)] lg:hidden`}
+        className={`account-mobile-nav fixed inset-x-0 bottom-0 z-40 grid ${admin ? "grid-cols-6" : "grid-cols-5"} border-t border-account-stroke bg-account-page pb-[env(safe-area-inset-bottom)] lg:hidden`}
       >
         {links.map(([href, label, icon]) => (
           <ProfileNavItem

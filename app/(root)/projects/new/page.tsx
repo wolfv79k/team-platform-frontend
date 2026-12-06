@@ -1,11 +1,16 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { NewProjectForm } from "@/shared/components/shared/catalog/project-form"
-import { loginUrl, parseProjectId } from "@/shared/lib/project-display"
+import { loginUrl, newProjectPath, parseProjectId } from "@/shared/lib/project-display"
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ ideaId?: string }> }) {
-  const { ideaId } = await searchParams
-  const id = ideaId ? parseProjectId(ideaId) : null
-  if (!(await auth())?.accessToken) redirect(loginUrl(`/projects/new${id ? `?ideaId=${id}` : ""}`))
-  return <NewProjectForm ideaId={id ?? undefined} />
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ ideaId?: string | string[]; from?: string | string[] }>
+}) {
+  const { ideaId, from } = await searchParams
+  const id = typeof ideaId === "string" ? parseProjectId(ideaId) ?? undefined : undefined
+  const fromProfile = from === "profile"
+  if (!(await auth())?.accessToken) redirect(loginUrl(newProjectPath(id, fromProfile)))
+  return <NewProjectForm ideaId={id} fromProfile={fromProfile} />
 }

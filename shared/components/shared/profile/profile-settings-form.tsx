@@ -31,6 +31,7 @@ import {
 } from "@/shared/lib/profile-settings"
 import type { LocationEntity, Skill } from "@/types/models"
 import { SkillLevel } from "@/types/enums"
+import { useUnsavedChanges } from "@/shared/lib/use-unsaved-changes"
 
 const subscribeToStorage = (notify: () => void) => {
   window.addEventListener("storage", notify)
@@ -102,6 +103,11 @@ export default function ProfileSettingsForm({
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
+  const skillSignature = (items: typeof selectedSkills) => JSON.stringify([...items].sort((a, b) => a.skillId - b.skillId).map(({ skillId, skillLevel }) => [skillId, skillLevel]))
+  const dirty = JSON.stringify(fields) !== JSON.stringify(initialFields(savedProfile)) ||
+    skillSignature(selectedSkills) !== skillSignature(savedProfile.userSkills) ||
+    Boolean(avatarFile) || (genderKey !== null && genderDraft !== null && genderDraft !== localGender)
+  useUnsavedChanges(dirty)
 
   useEffect(() => {
     if (!avatarPreview) return
@@ -240,6 +246,7 @@ export default function ProfileSettingsForm({
         try {
           if (gender) localStorage.setItem(genderKey, gender)
           else localStorage.removeItem(genderKey)
+          setGenderDraft(null)
         } catch {
           setError("Профиль сохранён, но браузер не смог запомнить выбранный пол.")
           return
@@ -525,6 +532,9 @@ export default function ProfileSettingsForm({
           <ProfileSocialFields fields={fields} onChange={updateField} disabled={saving} />
         </fieldset>
         <footer className="form-footer">
+          {dirty && !error && !notice && (
+            <p className="mr-auto text-xs text-subtle">Есть несохранённые изменения</p>
+          )}
           {error && (
             <p role="alert" className="mr-auto text-sm text-destructive">
               {error}

@@ -17,6 +17,7 @@ export default function ThemeButton({
     <button
       type="button"
       aria-label="Сменить тему"
+      title={compact ? "Сменить тему" : undefined}
       aria-pressed={dark}
       onClick={toggleTheme}
       className={className}
