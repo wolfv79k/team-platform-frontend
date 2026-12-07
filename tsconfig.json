@@ -37,7 +37,9 @@
     "**/*.mts",
     "shared/components/ShapeGrid.jsx",
     ".next/playwright/types/**/*.ts",
-    ".next/playwright/dev/types/**/*.ts"
+    ".next/playwright/dev/types/**/*.ts",
+    ".next/team-preview/types/**/*.ts",
+    ".next/team-preview/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
