@@ -105,6 +105,7 @@ export interface Project {
   description: string | null
   slogan: string | null
   status: ProjectStatus
+  portfolioOnly?: boolean
   authorId: number
   createdAt: string
   projectUrl: string | null
@@ -290,6 +291,7 @@ export interface Hackathon {
   registrationDeadline: string
   location: string | null
   organizerUrl: string | null
+  coverImageUrl?: string | null
 
   hackathonTeams?: HackathonTeam[]
 }

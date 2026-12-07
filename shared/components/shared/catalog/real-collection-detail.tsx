@@ -16,6 +16,7 @@ import { plural } from "@/shared/lib/catalog-preview"
 import {
   collectionKeys,
   useCollectionDetail,
+  ideaProjects,
   type CollectionKind,
 } from "@/shared/lib/collection-queries"
 import { loginUrl, newProjectPath } from "@/shared/lib/project-display"
@@ -72,6 +73,9 @@ function OwnerActions({ kind, id, name }: { kind: CollectionKind; id: number; na
 function IdeaDetail({ idea }: { idea: IdeaView }) {
   const viewer = useViewer()
   const owner = viewer?.id === idea.authorId
+  const projects = ideaProjects(idea)
+  const ownProject = projects.find(({ authorId }) => authorId === viewer?.id)
+  const createPath = newProjectPath(idea.id)
   return (
     <article className="entity-detail detail-page">
       <header className="detail-hero detail-hero-content">
@@ -102,18 +106,28 @@ function IdeaDetail({ idea }: { idea: IdeaView }) {
         <aside className="detail-sidebar" aria-label="Сведения об идее">
           <DetailAuthor user={idea.author} label="Автор идеи" />
           <section className="entity-section">
-            <h2>Проект по идее</h2>
-            {idea.projectId ? (
-              <Link className="btn secondary detail-related-link" href={`/projects/${idea.projectId}`}>
-                <span>{idea.project?.name || "Открыть проект"}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            ) : owner ? (
-              <Link className="btn primary" href={newProjectPath(idea.id)}>
+            <h2>Проекты по идее</h2>
+            {projects.length > 0 ? (
+              <ul className="grid gap-2">
+                {projects.map((project) => (
+                  <li key={project.id}>
+                    <Link className="btn secondary detail-related-link" href={`/projects/${project.id}`}>
+                      <span className="min-w-0 break-words">
+                        {project.name}
+                        {"author" in project && project.author && (
+                          <small className="block">{project.author.name || project.author.username}</small>
+                        )}
+                      </span>
+                      <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="reading">Проектов пока нет.</p>}
+            {!ownProject && (
+              <Link className="btn primary mt-3" href={viewer ? createPath : loginUrl(createPath)}>
                 Создать проект из идеи
               </Link>
-            ) : (
-              <p className="reading">Проект пока не создан.</p>
             )}
           </section>
         </aside>

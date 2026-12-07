@@ -5,6 +5,10 @@ import type { CommunityView, IdeaView, PageParams, PageResponse } from "@/types/
 
 export type CollectionKind = "ideas" | "communities"
 
+export function ideaProjects(idea: IdeaView) {
+  return idea.projects ?? (idea.project ? [idea.project] : [])
+}
+
 export const collectionKeys = {
   catalog: (kind: CollectionKind) => [kind, "catalog"] as const,
   detail: (kind: CollectionKind, id: number) => [kind, "detail", id] as const,

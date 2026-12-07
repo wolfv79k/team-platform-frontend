@@ -156,7 +156,7 @@
 }
 
 :where(.site-surface) .project-tile-photo {
-  aspect-ratio: 2.1;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 11px 11px 0 0;
   background: var(--hover);

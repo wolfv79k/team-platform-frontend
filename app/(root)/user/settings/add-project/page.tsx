@@ -26,7 +26,6 @@ export default async function AddProjectPage() {
         username={profile.username}
         name={profile.name || profile.username}
         avatarUrl={profile.avatarUrl}
-        resume={false}
       />
     </div>
   )

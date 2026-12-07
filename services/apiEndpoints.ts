@@ -3,6 +3,8 @@ const idea = (id: number) => `/api/ideas/${id}`
 const community = (id: number) => `/api/communities/${id}`
 const application = (id: number) => `/api/applications/${id}`
 const post = (communityId: number, postId: number) => `${community(communityId)}/posts/${postId}`
+const team = (id: number) => `/api/teams/${id}`
+const teamApplication = (id: number) => `/api/teams/applications/${id}`
 const hackathon = (id: number) => `/api/hackathons/${id}`
 
 /** Routes implemented by the current backend. */
@@ -22,7 +24,9 @@ export const apiEndpoints = {
     me: "/api/auth/me",
   },
   users: {
+    list: "/api/users",
     detail: (username: string) => `/api/users/${encodeURIComponent(username)}`,
+    posts: (username: string) => `/api/users/${encodeURIComponent(username)}/posts`,
     updateMe: "/api/users/me",
     avatar: "/api/users/me/avatar",
     skill: (skillId: number) => `/api/users/me/skills/${skillId}`,
@@ -30,6 +34,8 @@ export const apiEndpoints = {
     projects: "/api/users/me/projects",
   },
   projects: {
+    covers: (id: number) => `${project(id)}/covers`,
+    portfolio: (id: number) => `${project(id)}/portfolio`,
     list: "/api/projects",
     detail: project,
     skill: (id: number, skillId: number) => `${project(id)}/skills/${skillId}`,
@@ -60,11 +66,23 @@ export const apiEndpoints = {
       `${post(id, postId)}/comments/${commentId}`,
   },
   teams: {
+    inviteOptions: (userId: number) => `/api/teams/invite-options/${userId}`,
+    list: "/api/teams",
     mine: "/api/teams/me",
     create: "/api/teams",
-    detail: (id: number) => `/api/teams/${id}`,
+    detail: team,
+    member: (id: number, userId: number | "me") => `${team(id)}/members/${userId}`,
+    skill: (id: number, skillId: number) => `${team(id)}/skills/${skillId}`,
+    role: (id: number, roleId: number) => `${team(id)}/roles/${roleId}`,
+    project: (id: number, projectId: number) => `${team(id)}/projects/${projectId}`,
+    applications: (id?: number) => id ? `${team(id)}/applications` : "/api/teams/applications",
+    invitations: (id: number) => `${team(id)}/invitations`,
+    application: teamApplication,
+    decision: (id: number, action: "accept" | "decline") => `${teamApplication(id)}/${action}`,
+    candidates: (id: number) => `${team(id)}/candidates`,
   },
   hackathons: {
+    cover: (id: number) => `${hackathon(id)}/cover`,
     list: "/api/hackathons",
     detail: hackathon,
     register: (id: number, teamId: number) => `${hackathon(id)}/teams/${teamId}`,

@@ -12,6 +12,7 @@ import { apiErrorMessage } from "@/services/api-error"
 import { useViewer } from "./viewer-provider"
 import { NotificationType } from "@/types/enums"
 import type { NotificationView } from "@/types/api"
+import { useTeamDecision } from "@/shared/lib/team-queries"
 import { CatalogPagination } from "../catalog/catalog-pagination"
 
 const labels: Record<NotificationType, string> = {
@@ -21,8 +22,8 @@ const labels: Record<NotificationType, string> = {
   PROJECT_DECLINED: "Заявка отклонена",
   TEAM_REQUEST: "Новая заявка в команду",
   TEAM_INVITATION: "Приглашение в команду",
-  TEAM_ACCEPTED: "Заявка в команду принята",
-  TEAM_DECLINED: "Заявка в команду отклонена",
+  TEAM_ACCEPTED: "Участие в команде подтверждено",
+  TEAM_DECLINED: "Ответ по участию в команде",
   COMMENT: "Новый комментарий",
 }
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -42,6 +43,8 @@ function destination(item: NotificationView) {
     ].includes(item.type)
   )
     return "/projects/applications"
+  if (item.type.startsWith("TEAM_"))
+    return `/teams/applications?applicationId=${item.entityId}`
   return null
 }
 
@@ -65,6 +68,7 @@ export default function NotificationButton({ className = "icon-btn" }: { classNa
     enabled: !!viewer && open,
     refetchInterval: open ? 30_000 : false,
   })
+  const teamDecision = useTeamDecision()
   const read = useMutation({
     mutationFn: (id: number) => notificationsApi.read(id),
     onSuccess: async () => {
@@ -176,6 +180,33 @@ export default function NotificationButton({ className = "icon-btn" }: { classNa
                       <time dateTime={item.createdAt}>
                         {dateFormat.format(new Date(item.createdAt))}
                       </time>
+                      {item.canDecideTeamApplication && (
+                        <div className="project-action-row flex-wrap">
+                          <button
+                            type="button"
+                            className="btn primary small"
+                            disabled={teamDecision.isPending}
+                            onClick={() => teamDecision.mutate({ id: item.entityId, action: "accept" }, {
+                              onSuccess: () => { if (unreadOnly && query.data?.items.length === 1 && page > 1) setPage(page - 1) },
+                            })}
+                          >
+                            Принять
+                          </button>
+                          <button
+                            type="button"
+                            className="btn secondary small"
+                            disabled={teamDecision.isPending}
+                            onClick={() => teamDecision.mutate({ id: item.entityId, action: "decline" }, {
+                              onSuccess: () => { if (unreadOnly && query.data?.items.length === 1 && page > 1) setPage(page - 1) },
+                            })}
+                          >
+                            Отклонить
+                          </button>
+                        </div>
+                      )}
+                      {teamDecision.isError && teamDecision.variables.id === item.entityId && item.type.startsWith("TEAM_") && (
+                        <p className="notification-error" role="alert">{apiErrorMessage(teamDecision.error)}</p>
+                      )}
                       {href && (
                         <Link
                           href={href}

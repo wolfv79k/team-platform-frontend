@@ -2,7 +2,6 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { authApi } from "@/services/auth.api"
 import { loadLegacyProfile } from "@/services/legacy-profile.api"
-import type { ProfileActivity, ProfileActivityItem } from "@/shared/lib/profile-activity"
 import { OWN_PROFILE_PATH, PROFILE_SETTINGS_PATH } from "@/shared/lib/profile-routes"
 import { profileSocialLinks, type ProfileSettings } from "@/shared/lib/profile-settings"
 import { httpUrl } from "@/shared/lib/project-display"
@@ -45,7 +44,7 @@ export function profileView(profile: ProfileResponse) {
     createdAt: profile.createdAt,
     city: profile.location?.name,
     portfolio: profile.portfolio ?? memberships.flatMap(({ project, contribution }) =>
-      project ? [{
+      project?.portfolioOnly && project.authorId === profile.id ? [{
         id: project.id,
         projectId: project.id,
         title: project.name,
@@ -62,9 +61,9 @@ export function profileView(profile: ProfileResponse) {
     skills: profile.userSkills?.flatMap(({ skill }) => (skill ? [skill.name] : [])) ?? [],
     skillDetails: profile.userSkills?.flatMap(({ skill, skillLevel }) => skill ? [{ name: skill.name, level: skillLevel }] : []) ?? [],
     projects:
-      profile.projectMembers?.flatMap(({ project }) =>
-        project ? [{ id: project.id, name: project.name, slogan: project.slogan }] : [],
-      ) ?? [],
+      memberships.flatMap(({ project }) =>
+        project && !project.portfolioOnly ? [{ id: project.id, name: project.name, slogan: project.slogan }] : [],
+      ),
   }
 }
 
@@ -75,26 +74,6 @@ export async function getPublicProfile(username: string): Promise<ProfileRespons
   if (response.status === 404) return null
   if (!response.ok) throw new Error("Could not load the public profile")
   return response.json()
-}
-
-export async function getPublicProfileActivity(profile: ProfileResponse): Promise<ProfileActivity> {
-  const items = (profile.projectMembers ?? []).flatMap(({ project }): ProfileActivityItem[] => {
-    if (!project) return []
-    const authored = project.authorId === profile.id
-    const type = authored ? "project_created" : "project_joined"
-    return [
-      {
-        id: `${type}:${project.id}`,
-        type,
-        title: project.name,
-        detail: project.slogan,
-        occurredAt: authored ? project.createdAt : null,
-      },
-    ]
-  })
-  const timestamp = (date: string | null) => (date ? Date.parse(date) || 0 : 0)
-  items.sort((a, b) => timestamp(b.occurredAt) - timestamp(a.occurredAt))
-  return { items: items.slice(0, 12), complete: false }
 }
 
 export async function requireOwnProfile(returnTo = OWN_PROFILE_PATH): Promise<ProfileResponse> {

@@ -18,6 +18,7 @@ import type { CommunityPostView, CommunityView, PublicUser } from "@/types/api"
 import { CatalogPagination } from "./catalog-pagination"
 import { FormField, FormHeading, FormSection, ProjectFormFooter } from "./project-form-fields"
 import { PhotoCover } from "./catalog-media"
+import { profilePostsKey } from "../profile/profile-posts"
 
 const format = new Intl.DateTimeFormat("ru-RU", {
   dateStyle: "medium",
@@ -63,7 +64,10 @@ function PostCard({
     onSuccess: async () => {
       if (detail) router.replace(communityPath(community.id))
       onRemoved?.()
-      await client.invalidateQueries({ queryKey: postKey(community.id) })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: postKey(community.id) }),
+        client.invalidateQueries({ queryKey: profilePostsKey(post.author.username) }),
+      ])
     },
   })
   const title = post.title || "Публикация"
@@ -378,7 +382,10 @@ export function CommunityPostForm({ id }: { id: number }) {
     mutationFn: (fields: { title?: string; text: string }) => communitiesApi.createPost(id, fields),
     onSuccess: async (post) => {
       client.setQueryData([...postKey(id), "detail", post.id], post)
-      await client.invalidateQueries({ queryKey: postKey(id) })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: postKey(id) }),
+        client.invalidateQueries({ queryKey: profilePostsKey(viewer?.username) }),
+      ])
       router.replace(postPath(id, post.id))
     },
   })

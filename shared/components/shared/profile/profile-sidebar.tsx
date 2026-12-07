@@ -8,7 +8,7 @@ import ThemeButton from "@/shared/components/shared/layout/theme-button"
 import { Button } from "@/shared/components/ui/button"
 import {
   OWN_PROFILE_PATH,
-  PROFILE_RESUME_PATH,
+  PROFILE_POSTS_PATH,
   PROFILE_SETTINGS_PATH,
 } from "@/shared/lib/profile-routes"
 import { useProfileSidebarStore } from "@/shared/store/profile-sidebar.store"
@@ -19,19 +19,19 @@ export default function ProfileSidebar({
   username,
   name,
   avatarUrl,
-  resume,
+  posts = false,
 }: {
   username: string
   name: string
   avatarUrl: string | null
-  resume: boolean
+  posts?: boolean
 }) {
   const pathname = usePathname()
   const { isOpen, setIsOpen } = useProfileSidebarStore()
   const links = [
     [OWN_PROFILE_PATH, username, "user.svg"],
     [PROFILE_SETTINGS_PATH, "Настройки", "settings.svg"],
-    [PROFILE_RESUME_PATH, "Опыт работы", "briefcase.svg"],
+    [PROFILE_POSTS_PATH, "Посты", "portfolio.svg"],
   ]
 
   return (
@@ -86,7 +86,7 @@ export default function ProfileSidebar({
         )}
         <nav aria-label="Настройки аккаунта" className="grid gap-[5px]">
           {links.map(([href, label, icon], index) => {
-            const active = index === (pathname === PROFILE_SETTINGS_PATH ? 1 : resume ? 2 : 0)
+            const active = index === (pathname === PROFILE_SETTINGS_PATH ? 1 : posts ? 2 : 0)
             return (
               <Link
                 href={href}

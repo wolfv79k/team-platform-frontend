@@ -32,6 +32,7 @@ import {
 import { loginUrl, newProjectPath } from "@/shared/lib/project-display"
 import { PROFILE_PROJECTS_PATH } from "@/shared/lib/profile-routes"
 import { useProject, useProjectMutation } from "@/shared/lib/project-queries"
+import { ideaProjects } from "@/shared/lib/collection-queries"
 import { ProjectStatus } from "@/types/enums"
 import type { IdeaView, ProjectDetail, ProjectFields } from "@/types/api"
 import {
@@ -47,7 +48,7 @@ import {
   VacanciesField,
 } from "./project-form-fields"
 
-function IdeaPicker({ viewerId, fromProfile }: { viewerId: number; fromProfile: boolean }) {
+function IdeaPicker({ fromProfile }: { fromProfile: boolean }) {
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(1)
   const query = useQuery({
@@ -55,8 +56,7 @@ function IdeaPicker({ viewerId, fromProfile }: { viewerId: number; fromProfile: 
     queryFn: () => ideasApi.list({ page, limit: 50 }),
     enabled: open,
   })
-  const ideas =
-    query.data?.items.filter((idea) => idea.authorId === viewerId && !idea.projectId) ?? []
+  const ideas = query.data?.items ?? []
   return (
     <div className="project-form-idea-picker">
       <button
@@ -84,7 +84,7 @@ function IdeaPicker({ viewerId, fromProfile }: { viewerId: number; fromProfile: 
             </p>
           ) : (
             <>
-              {!ideas.length && <p>На этой странице нет свободных идей.</p>}
+              {!ideas.length && <p>На этой странице нет идей.</p>}
               {ideas.map((idea) => (
                 <div className="project-form-idea-row" key={idea.id}>
                   <strong>{idea.name}</strong>
@@ -180,7 +180,7 @@ function CommonProjectCreateForm({
         description="Представь свою идею, собери команду и начни совместную работу."
       />
       {initial && <ProjectRecoveryNotice recoveryKey={recoveryKey} createdId={createdId ?? undefined} pending={mutation.isPending} />}
-      {!idea && !createdId && <IdeaPicker viewerId={viewerId} fromProfile={fromProfile} />}
+      {!idea && !createdId && <IdeaPicker fromProfile={fromProfile} />}
       <fieldset className="project-form-content" disabled={mutation.isPending}>
         <FormSection
           title="Основная информация"
@@ -266,7 +266,7 @@ function CommonProjectCreateForm({
 
 export function NewProjectForm({ ideaId, fromProfile = false }: { ideaId?: number; fromProfile?: boolean }) {
   const viewer = useViewer()
-  const back = fromProfile ? PROFILE_PROJECTS_PATH : "/projects"
+  const back = ideaId ? `/ideas/${ideaId}` : fromProfile ? PROFILE_PROJECTS_PATH : "/projects"
   const ready = useProjectRecoveryReady()
   const idea = useQuery({
     queryKey: ["ideas", "detail", ideaId],
@@ -302,17 +302,13 @@ export function NewProjectForm({ ideaId, fromProfile = false }: { ideaId?: numbe
     )
   const recoveryKey = projectRecoveryKey(viewer.id, `new:${ideaId ?? "project"}`)
   const recovery = ready ? readProjectRecovery(recoveryKey) : undefined
-  if (idea.data && (idea.data.authorId !== viewer.id || (ready && idea.data.projectId && idea.data.projectId !== recovery?.created?.id)))
+  const ownProject = idea.data && ideaProjects(idea.data).find(({ authorId }) => authorId === viewer.id)
+  if (ownProject && ready && ownProject.id !== recovery?.created?.id)
     return (
       <BrowseLayout title="Новый проект" back={back}>
         <div className="empty-tab">
-          <h2>Идею нельзя преобразовать</h2>
-          <p>Проект можно создать из собственной свободной идеи.</p>
-          {idea.data.projectId && (
-            <Link className="btn primary" href={`/projects/${idea.data.projectId}`}>
-              Открыть проект
-            </Link>
-          )}
+          <h2>У вас уже есть проект по этой идее</h2>
+          <Link className="btn primary" href={`/projects/${ownProject.id}`}>Открыть проект</Link>
         </div>
       </BrowseLayout>
     )
@@ -357,7 +353,7 @@ function CommonProjectEditForm({ project, recoveryKey }: { project: ProjectDetai
       const updated = await projectsApi.update(project.id, { ...fields, status })
       if (updated.status !== status) throw new Error("Сервер не подтвердил изменение статуса проекта.")
       await syncProjectSkills(project.id, skills)
-      await syncProjectVacancies(project.id, vacancies, originalVacancies)
+      if (!project.portfolioOnly) await syncProjectVacancies(project.id, vacancies, originalVacancies)
       const currentMember = updated.projectMembers.find((item) => item.userId === project.authorId)
       if (currentMember && currentMember.roleId !== roleId) await projectsApi.changeMemberRole(project.id, project.authorId, roleId)
       if (currentMember && (currentMember.contribution ?? "") !== contribution) await projectsApi.updateContribution(project.id, contribution)
@@ -369,7 +365,7 @@ function CommonProjectEditForm({ project, recoveryKey }: { project: ProjectDetai
     const data = new FormData(event.currentTarget)
     const fields = readProjectFields(data)
     const roleId = Number(formValue(data, "roleId"))
-    const error = validateProjectFields(fields) || (!Number.isInteger(roleId) || roleId < 1 ? "Выберите свою роль в проекте." : "") || validateVacancies(vacancies, originalVacancies)
+    const error = validateProjectFields(fields) || (!Number.isInteger(roleId) || roleId < 1 ? "Выберите свою роль в проекте." : "") || (project.portfolioOnly ? "" : validateVacancies(vacancies, originalVacancies))
     setValidation(error)
     if (error || mutation.isPending) return
     const submission = { fields, status: readProjectStatus(data, status), skills, roleId, contribution: formValue(data, "contribution"), vacancies }
@@ -410,13 +406,13 @@ function CommonProjectEditForm({ project, recoveryKey }: { project: ProjectDetai
           <FormField name="description" label="О проекте" initial={initial?.fields.description ?? project.description} rows={6} />
           <div className="project-form-grid">
             <RoleField label="Твоя роль в проекте" initial={member?.role} initialId={initial?.roleId} />
-            <StatusField value={status} onChange={setStatus} />
+            <StatusField value={status} onChange={setStatus} personal={project.portfolioOnly} />
           </div>
           <FormField name="contribution" label="Твой вклад" initial={initial?.contribution ?? member?.contribution} rows={4} max={1000} />
         </FormSection>
-        <FormSection title="Технологии и команда">
+        <FormSection title={project.portfolioOnly ? "Технологии" : "Технологии и команда"}>
           <SkillsField value={skills} onChange={setSkills} disabled={mutation.isPending} />
-          <VacanciesField value={vacancies} onChange={setVacancies} existing={originalVacancies} />
+          {!project.portfolioOnly && <VacanciesField value={vacancies} onChange={setVacancies} existing={originalVacancies} />}
         </FormSection>
         <FormSection title="Ссылки и дополнительные сведения">
           <FormField

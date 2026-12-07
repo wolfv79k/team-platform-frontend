@@ -5,11 +5,13 @@ import ThemeButton from "@/shared/components/shared/layout/theme-button"
 import { ProfileIcon } from "./profile-media"
 import { ShieldCheck } from "lucide-react"
 import { useViewer } from "../layout/viewer-provider"
+import { PEOPLE_PATH } from "@/shared/lib/site-sections"
 
 const links = [
   ["/projects", "Проекты", "projects.svg"],
   ["/ideas", "Идеи", "ideas.svg"],
   ["/teams", "Команды", "teams.svg"],
+  [PEOPLE_PATH, "Люди", "user.svg"],
   ["/communities", "Сообщества", "communities.svg"],
   ["/events", "События", "events.svg"],
 ] as const
@@ -74,7 +76,7 @@ export default function ProfileNavigation() {
       </aside>
       <nav
         aria-label="Основная навигация"
-        className={`account-mobile-nav fixed inset-x-0 bottom-0 z-40 grid ${admin ? "grid-cols-6" : "grid-cols-5"} border-t border-account-stroke bg-account-page pb-[env(safe-area-inset-bottom)] lg:hidden`}
+        className={`account-mobile-nav fixed inset-x-0 bottom-0 z-40 grid ${admin ? "grid-cols-7" : "grid-cols-6"} border-t border-account-stroke bg-account-page pb-[env(safe-area-inset-bottom)] lg:hidden`}
       >
         {links.map(([href, label, icon]) => (
           <ProfileNavItem

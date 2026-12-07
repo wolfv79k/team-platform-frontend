@@ -26,7 +26,6 @@ export default async function ProfileEditPage() {
         username={settings.profile.username}
         name={settings.profile.name || settings.profile.username}
         avatarUrl={settings.profile.avatarUrl}
-        resume={false}
       />
     </div>
   )

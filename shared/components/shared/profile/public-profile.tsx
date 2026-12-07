@@ -5,20 +5,19 @@ import "@/app/styles/public-profile.css"
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Box, Briefcase, Calendar, Copy, MapPin, MessageCircle } from "lucide-react"
+import { Box, Calendar, Copy, MapPin } from "lucide-react"
 import type { ProfileView } from "@/services/users.api"
-import type { ProfileActivityItem } from "@/shared/lib/profile-activity"
 import ProfileLinks from "./profile-links"
 import ProfilePortfolio from "./profile-portfolio"
 import { Icon } from "@/shared/components/ui/icon"
-import { Tag } from "@/shared/components/shared/catalog/catalog-tags"
+import ProfilePosts from "./profile-posts"
 import { levelLabels } from "@/shared/lib/project-display"
 import GithubPortfolio from "./github-portfolio"
+import ProfileTeamInvite from "./profile-team-invite"
 
 const tabs = [
   ["portfolio", "Портфолио"],
   ["projects", "Проекты"],
-  ["resume", "Резюме"],
   ["posts", "Посты"],
 ] as const
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -29,15 +28,15 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 })
 
 export default function PublicProfile({
+  userId,
   profile,
-  posts,
 }: {
+  userId: number
   profile: ProfileView
-  posts: ProfileActivityItem[]
 }) {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("portfolio")
   const [shareStatus, setShareStatus] = useState("")
-  const { username, name, bio, avatarUrl, createdAt, city, skills, projects, portfolio } = profile
+  const { username, name, bio, avatarUrl, createdAt, city, skillDetails, projects, portfolio } = profile
   const displayName = name || username
   const initials = displayName
     .trim()
@@ -93,9 +92,9 @@ export default function PublicProfile({
           )}
         </div>
         <div className="profile-skills">
-          {skills.map((skill) => (
-            <span className="profile-skill" key={skill}>
-              {skill}
+          {skillDetails.map(({ name, level }) => (
+            <span className="profile-skill" key={name}>
+              {name} · {levelLabels[level]}
             </span>
           ))}
         </div>
@@ -105,6 +104,7 @@ export default function PublicProfile({
           socialLinks={profile.socialLinks}
         />
         <div className="public-profile-actions">
+          <ProfileTeamInvite key={userId} userId={userId} username={username} name={displayName} />
           <button type="button" className="btn secondary small" onClick={share}>
             <Icon icon={Copy} />
             Поделиться профилем
@@ -177,33 +177,7 @@ export default function PublicProfile({
           )}
         </section>
       )}
-      {tab === "resume" && (
-        <section className="empty-tab">
-          <Icon icon={Briefcase} />
-          <h2>{profile.skillDetails.length ? "Навыки" : "Опыт пока не добавлен"}</h2>
-          <div className="flex flex-wrap justify-center gap-2">
-            {profile.skillDetails.map(({ name, level }) => <Tag key={name}>{name} · {levelLabels[level]}</Tag>)}
-          </div>
-        </section>
-      )}
-      {tab === "posts" &&
-        (posts.length ? (
-          <section className="work-section profile-posts">
-            {posts.map((post) => (
-              <article className="post-card" key={post.id}>
-                <h2>{post.title}</h2>
-                {post.detail && <p>{post.detail}</p>}
-              </article>
-            ))}
-          </section>
-        ) : (
-          <div className="empty-tab">
-            <Icon icon={MessageCircle} />
-            <h2>Публикации пока недоступны</h2>
-              <p>Посты участников можно читать в сообществах.</p>
-              <Link href="/communities" className="btn secondary">Открыть сообщества</Link>
-          </div>
-        ))}
+      {tab === "posts" && <ProfilePosts username={username} />}
     </article>
   )
 }

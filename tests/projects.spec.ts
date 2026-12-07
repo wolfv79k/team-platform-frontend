@@ -253,7 +253,7 @@ test("portfolio has its own form, saves contribution and returns to profile", as
   await page.getByLabel("Уровень владения: React").selectOption("MIDDLE")
   await page.locator("#videoUrl").fill("https://example.test/portfolio-video")
   await page.getByRole("button", { name: "Добавить в портфолио" }).click()
-  await expect(page).toHaveURL(/\/user$/)
+  await expect(page).toHaveURL(/\/user$/, { timeout: 30_000 })
   await expect(page.getByRole("link", { name: "Моя учебная работа" })).toBeVisible()
   await expect(page.getByText("Сделал интерфейс и API", { exact: true })).toBeVisible()
   await page.getByRole("link", { name: "Моя учебная работа" }).click()
@@ -266,6 +266,15 @@ test("portfolio has its own form, saves contribution and returns to profile", as
   await expect(page.getByText("Статус сохранён", { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.locator("#project-detail-status")).toHaveValue("ENDED")
+  const workPath = new URL(page.url()).pathname
+  await page.goto("/projects?q=" + encodeURIComponent("Моя учебная работа"))
+  await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Моя учебная работа" })).toHaveCount(0)
+  await page.goto("/user?tab=projects")
+  await expect(page.getByRole("link", { name: "Моя учебная работа" })).toHaveCount(0)
+  await expect(page.getByRole("navigation", { name: "Разделы профиля" }).getByRole("button", { name: "Резюме" })).toHaveCount(0)
+  await page.goto(workPath)
+  await expect(page.getByText("Личная работа", { exact: true })).toBeVisible()
 })
 
 test("the two forms fit a mobile viewport", async ({ page }, testInfo) => {

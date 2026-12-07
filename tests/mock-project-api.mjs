@@ -61,10 +61,21 @@ const ideas = [
 const communities = [
   { id: 1, name: "Сообщество проверки", description: "Сообщество из базы", creatorId: 1, createdAt: now, members: new Set([1]) },
 ]
+function makeTeam(id, name, captainId, description = null, recruitmentOpen = false) {
+  return {
+    id, name, description, captainId, createdAt: now, recruitmentOpen,
+    teamMembers: [{ userId: captainId, role: "MEMBER", contribution: null, user: users.find(user => user.id === captainId) }],
+    teamSkills: [], openRoles: [], projects: [],
+  }
+}
 const teams = [
-  { id: 1, name: "Команда капитана", description: "Команда из API", captainId: 1, createdAt: now },
-  { id: 2, name: "Команда кандидата", description: null, captainId: 2, createdAt: now },
+  makeTeam(1, "Команда капитана", 1, "Команда из API", true),
+  makeTeam(2, "Команда кандидата", 2),
 ]
+teams[0].teamSkills.push({ skillLevel: "MIDDLE", skill: skills[0] })
+teams[0].openRoles.push({ roleId: 1, role: roles[0], slots: 2, description: "Разработка интерфейса" })
+const teamApplications = []
+
 const future = (days) => new Date(Date.now() + days * 86400000).toISOString()
 const hackathons = [
   { id: 1, name: "Хакатон проверки", description: "Событие из API", startDate: future(10), endDate: future(12), registrationDeadline: future(5), location: "Онлайн", organizerUrl: "https://example.test" },
@@ -90,7 +101,8 @@ function addProject(authorId, body) {
     name: body.name,
     description: body.description ?? null,
     slogan: body.slogan ?? null,
-    status: "RECRUITMENT",
+    status: body.portfolioOnly ? "ENDED" : "RECRUITMENT",
+    portfolioOnly: body.portfolioOnly === true,
     authorId,
     author: users.find((user) => user.id === authorId),
     createdAt: now,
@@ -200,36 +212,83 @@ const server = createServer(async (req, res) => {
         (!url.searchParams.has("type") || item.type === url.searchParams.get("type")),
     )
   if (resource === "teams") {
+    const memberRole = (team) => auth?.id === team.captainId ? "OWNER" : team.teamMembers.find(item => item.userId === auth?.id)?.role ?? null
+    const manages = (team) => ["OWNER", "ADMIN"].includes(memberRole(team))
+    const details = (team) => ({
+      ...team, captain: users.find(user => user.id === team.captainId),
+      myRole: memberRole(team), _count: { teamMembers: team.teamMembers.length },
+    })
+    const filteredTeams = (items) => items.filter((team) =>
+      (!url.searchParams.has("recruitmentOpen") || String(team.recruitmentOpen) === url.searchParams.get("recruitmentOpen")) &&
+      (!url.searchParams.has("skillId") || team.teamSkills.some(item => item.skill.id === Number(url.searchParams.get("skillId")))) &&
+      (!url.searchParams.has("roleId") || team.openRoles.some(item => item.roleId === Number(url.searchParams.get("roleId")) && item.slots > 0)) &&
+      (!url.searchParams.has("search") || team.name.toLowerCase().includes(url.searchParams.get("search").toLowerCase())))
+    if (!id && method === "GET") return send(200, paginate(filteredTeams(teams).map(details)))
+    const team = teams.find(team => team.id === Number(id))
+    if (team && !sub && method === "GET") return send(200, details(team))
     if (!auth) return fail(401, "Требуется авторизация")
     if (id === "me" && method === "GET") {
-      return send(200, paginate(teams.filter(team => team.captainId === auth.id)))
-    }
-
-    const details = (team) => {
-      const { id, username, name, avatarUrl } = auth
-      return { ...team, teamMembers: [{ userId: id, contribution: null, user: { id, username, name, avatarUrl } }] }
+      const mine = teams.filter(team => url.searchParams.get("membership") === "all" ? memberRole(team) : team.captainId === auth.id)
+      return send(200, paginate(filteredTeams(mine).map(details)))
     }
     if (!id && method === "POST") {
-      const team = {
-        id: Math.max(...teams.map(team => team.id)) + 1,
-        captainId: auth.id,
-        name: body.name,
-        description: body.description ?? null,
-        createdAt: new Date().toISOString(),
-      }
-      teams.unshift(team)
-      return send(201, details(team))
+      const created = makeTeam(Math.max(...teams.map(team => team.id)) + 1, body.name, auth.id, body.description ?? null)
+      teams.unshift(created)
+      return send(201, details(created))
     }
-    const team = teams.find(team => team.id === Number(id))
+    if ((id === "applications" || (team && sub === "applications")) && method === "GET") {
+      const items = filterApplications(teamApplications).filter((item) =>
+        (!team || item.teamId === team.id) && (!url.searchParams.has("applicationId") || item.id === Number(url.searchParams.get("applicationId"))))
+        .flatMap((item) => {
+          const linked = teams.find(candidate => candidate.id === item.teamId)
+          if (item.user.id !== auth.id && !manages(linked)) return []
+          const incoming = item.type === "REQUEST" ? manages(linked) : item.user.id === auth.id
+          const direction = incoming ? "incoming" : "outgoing"
+          if (url.searchParams.has("direction") && direction !== url.searchParams.get("direction")) return []
+          return [{
+            ...item, team: { id: linked.id, name: linked.name, captainId: linked.captainId },
+            direction, canDecide: incoming && item.status === "PENDING", canWithdraw: !incoming && item.status === "PENDING",
+          }]
+        })
+      return send(200, paginate(items))
+    }
+    if (id === "applications") {
+      const item = teamApplications.find(application => application.id === Number(sub))
+      if (item?.status !== "PENDING") return fail(409, "Заявка уже обработана")
+      const linked = teams.find(candidate => candidate.id === item.teamId)
+      const incoming = item.type === "REQUEST" ? manages(linked) : item.user.id === auth.id
+      if (method === "DELETE" && !incoming) item.status = "WITHDRAWN"
+      else if (method === "PATCH" && incoming && arg === "accept") {
+        item.status = "ACCEPTED"
+        linked.teamMembers.push({ userId: item.user.id, role: "MEMBER", contribution: null, user: item.user })
+      } else if (method === "PATCH" && incoming && arg === "decline") item.status = "DECLINED"
+      else return fail(403, "Действие недоступно")
+      notifications.filter(notification => notification.entityId === item.id && notification.type.startsWith("TEAM_"))
+        .forEach(notification => { notification.isRead = true; notification.canDecideTeamApplication = false })
+      return send(204)
+    }
     if (!team) return fail(404, "Команда не найдена")
-    if (team.captainId !== auth.id) return fail(403, "Действие доступно только капитану команды")
-    if (method === "GET") return send(200, details(team))
-    if (method === "PATCH") {
+    if (sub === "applications" && method === "POST") {
+      if (!team.recruitmentOpen || memberRole(team)) return fail(409, "Заявка недоступна")
+      const item = {
+        id: teamApplications.length + 100, teamId: team.id, status: "PENDING", type: "REQUEST",
+        user: auth, sender: auth, role: roles.find(role => role.id === body.roleId), message: body.message, createdAt: now,
+      }
+      teamApplications.push(item)
+      notifications.push({
+        id: item.id, recipientId: team.captainId, entityId: item.id, type: "TEAM_REQUEST",
+        text: team.name, isRead: false, canDecideTeamApplication: true, createdAt: now,
+      })
+      return send(201, item)
+    }
+    if (!manages(team)) return fail(403, "Действие доступно руководству команды")
+    if (!sub && method === "PATCH") {
       if (body.name !== undefined) team.name = body.name
       if (body.description !== undefined) team.description = body.description
       return send(200, details(team))
     }
   }
+
   if (resource === "hackathons") {
     if (!id && method === "GET") return send(200, paginate([...hackathons].sort((a,b) => a.startDate.localeCompare(b.startDate))))
     if (!id && method === "POST") {
@@ -268,7 +327,7 @@ const server = createServer(async (req, res) => {
     }
   }
   if (resource === "users" && id === "me" && sub === "projects" && method === "GET") {
-    return auth ? send(200, paginate(projects.filter(project => project.authorId === auth.id || project.projectMembers.some(member => member.userId === auth.id)))) : fail(401, "Unauthorized")
+    return auth ? send(200, paginate(projects.filter(project => !project.portfolioOnly && (project.authorId === auth.id || project.projectMembers.some(member => member.userId === auth.id))))) : fail(401, "Unauthorized")
   }
   const projectView = (project) => ({
     id: project.id,
@@ -305,9 +364,21 @@ const server = createServer(async (req, res) => {
   }
   if (resource === "users") {
     const user = users.find((user) => user.username === id)
-    return user ? send(200, profile(user)) : fail(404, "User not found")
+    if (!user) return fail(404, "User not found")
+    if (sub === "posts" && method === "GET") {
+      const byAuthor = posts.filter(post => post.authorId === user.id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+        .map(post => ({ ...post, community: communities.find(community => community.id === post.communityId) }))
+      return send(200, paginate(byAuthor))
+    }
+    return send(200, profile(user))
   }
-  const ideaView = (idea) => ({ ...idea, project: projects.find((project) => project.id === idea.projectId) ?? null })
+  const ideaView = (idea) => {
+    const linked = projects.filter((project) => project.ideaId === idea.id)
+      .sort((a, b) => Number(b.authorId === idea.authorId) - Number(a.authorId === idea.authorId) || b.id - a.id)
+    return { ...idea, project: linked.find((project) => project.id === idea.projectId) ?? null,
+      projects: linked, _count: { projects: linked.length } }
+  }
   const communityView = ({ members, ...community }) => ({ ...community, creator: users.find((user) => user.id === community.creatorId), membersCount: members.size })
   const contentView = (item) => ({ ...item, author: users.find(user => user.id === item.authorId) })
   function deletePost(post) {
@@ -348,13 +419,15 @@ const server = createServer(async (req, res) => {
       return send(204)
     }
     if (sub === "project" && method === "POST") {
-      if (!auth || auth.id !== idea.authorId || idea.projectId) return fail(403, "Forbidden")
+      if (!auth) return fail(401, "Unauthorized")
+      if (projects.some(project => project.ideaId === idea.id && project.authorId === auth.id)) return fail(409, "У вас уже есть проект по этой идее")
       const project = addProject(auth.id, {
         name: idea.name,
         description: idea.description,
         roleId: body.roleId,
       })
-      idea.projectId = project.id
+      project.ideaId = idea.id
+      if (auth.id === idea.authorId) idea.projectId = project.id
       return send(201, project)
     }
   }
@@ -426,7 +499,7 @@ const server = createServer(async (req, res) => {
     if (!sub && method === "DELETE") { communities.splice(communities.indexOf(community), 1); return send(204) }
   }
   if (resource === "projects" && !id && method === "GET") {
-    const items = projects.filter(
+    const items = projects.filter(project => !project.portfolioOnly).filter(
       (project) =>
         (!url.searchParams.has("search") ||
           project.name.toLowerCase().includes(url.searchParams.get("search").toLowerCase())) &&
@@ -458,6 +531,7 @@ const server = createServer(async (req, res) => {
       "projectUrl",
       "videoUrl",
       "partners",
+      "portfolioOnly",
     ]
     if (Object.keys(body).some((key) => !allowed.includes(key)))
       return fail(400, "Unsupported create field")
@@ -466,9 +540,17 @@ const server = createServer(async (req, res) => {
   if (resource === "projects" && id) {
     const project = projects.find((item) => item.id === Number(id))
     if (!project) return fail(404, "Проект не найден")
-    if (!sub && method === "GET") return send(200, project)
+    if (!sub && method === "GET") {
+      const idea = ideas.find(item => item.id === project.ideaId)
+      return send(200, { ...project, idea: idea ?? null })
+    }
     if (!auth) return fail(401, "Unauthorized")
     const owner = project.authorId === auth.id
+    if (sub === "portfolio" && method === "PATCH") {
+      if (!owner || typeof body.portfolioOnly !== "boolean") return fail(400, "Invalid placement")
+      project.portfolioOnly = body.portfolioOnly
+      return send(200, { portfolioOnly: project.portfolioOnly })
+    }
     if (!sub && method === "PATCH") {
       if (!owner && auth.role !== "ADMIN") return fail(403, "Forbidden")
       const allowed = [

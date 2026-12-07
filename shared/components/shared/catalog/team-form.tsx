@@ -12,7 +12,7 @@ import { apiErrorMessage } from "@/services/api-error"
 import { teamsApi } from "@/services/teams.api"
 import { loginUrl } from "@/shared/lib/project-display"
 import { formValue } from "@/shared/lib/project-form-submit"
-import { teamKeys, useTeam } from "@/shared/lib/team-queries"
+import { invalidateTeams, teamKeys, useTeam } from "@/shared/lib/team-queries"
 import type { TeamDetail, TeamInput } from "@/types/api"
 import { FormField, FormHeading, FormSection, ProjectFormFooter } from "./project-form-fields"
 
@@ -26,7 +26,7 @@ function TeamEditor({ viewerId, team }: { viewerId: number; team?: TeamDetail })
       team ? teamsApi.update(team.id, input) : teamsApi.create(input),
     onSuccess: (saved) => {
       client.setQueryData(teamKeys.detail(viewerId, saved.id), saved)
-      void client.invalidateQueries({ queryKey: teamKeys.mine(viewerId) })
+      void invalidateTeams(client)
       router.replace(`/teams/${saved.id}`)
     },
   })
@@ -109,7 +109,12 @@ export default function TeamForm({ id }: { id?: number }) {
           </button>
         </div>
       ) : (
-        <TeamEditor key={id ?? "new"} viewerId={viewer.id} team={query.data} />
+        editing && query.data?.myRole !== "OWNER" && query.data?.myRole !== "ADMIN" ? (
+          <div className="empty-tab">
+            <h1>Редактирование команды</h1>
+            <p role="alert">Действие доступно руководству команды</p>
+          </div>
+        ) : <TeamEditor key={id ?? "new"} viewerId={viewer.id} team={query.data} />
       )}
     </BrowseLayout>
   )

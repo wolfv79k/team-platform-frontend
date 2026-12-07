@@ -10,7 +10,7 @@ async function signIn(page: Page, username: string, callback: string) {
   })
 }
 
-test("ideas use real API workflows including creation from an idea", async ({ page }) => {
+test("the founder and another user can create projects from the same idea", async ({ page, browser, baseURL }) => {
   await page.goto("/ideas")
   await expect(page.getByRole("heading", { name: "Идея проверки" })).toBeVisible()
   await signIn(page, "owner", "/ideas/new")
@@ -35,11 +35,27 @@ test("ideas use real API workflows including creation from an idea", async ({ pa
   await page.getByRole("button", { name: "Создать проект", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Обновлённая идея интеграции" })).toBeVisible()
   const projectPath = new URL(page.url()).pathname
+  const participant = await browser.newPage({ baseURL })
+  let participantProject: string
+  try {
+    await signIn(participant, "applicant", ideaPath)
+    await participant.getByRole("link", { name: "Создать проект из идеи" }).click()
+    await participant.locator("#name").fill("Проект участника по идее")
+    await participant.locator("#roleId").selectOption("1")
+    await participant.getByRole("button", { name: "Создать проект", exact: true }).click()
+    await expect(participant.getByRole("heading", { name: "Проект участника по идее" })).toBeVisible()
+    await expect(participant.getByRole("link", { name: "«Обновлённая идея интеграции»", exact: true })).toHaveAttribute("href", ideaPath)
+    participantProject = new URL(participant.url()).pathname
+  } finally { await participant.close() }
   await page.goto(ideaPath)
   await expect(page.getByRole("link", { name: "Обновлённая идея интеграции" })).toHaveAttribute(
     "href",
     projectPath,
   )
+  const projectLinks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Проекты по идее", exact: true }) }).getByRole("list").getByRole("link")
+  await expect(projectLinks).toHaveCount(2)
+  await expect(projectLinks.nth(0)).toHaveAttribute("href", projectPath)
+  await expect(projectLinks.nth(1)).toHaveAttribute("href", participantProject)
   await expect(page.getByRole("link", { name: "Создать проект из идеи" })).toHaveCount(0)
   page.once("dialog", (dialog) => dialog.accept())
   await page.getByRole("button", { name: "Удалить", exact: true }).click()

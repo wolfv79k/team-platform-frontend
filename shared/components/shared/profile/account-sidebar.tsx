@@ -5,7 +5,7 @@ import Image from "next/image"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   OWN_PROFILE_PATH,
-  PROFILE_RESUME_PATH,
+  PROFILE_POSTS_PATH,
   PROFILE_SETTINGS_PATH,
 } from "@/shared/lib/profile-routes"
 import { User, Settings, Briefcase, Search, Bell, X } from "lucide-react"
@@ -23,7 +23,7 @@ export default function AccountSidebar({
   const pathname = usePathname()
   const tab = useSearchParams().get("tab")
   const activePath =
-    pathname === OWN_PROFILE_PATH && tab === "resume" ? PROFILE_RESUME_PATH : pathname
+    pathname === OWN_PROFILE_PATH && tab === "posts" ? PROFILE_POSTS_PATH : pathname
 
   const isOpen = useProfileSidebarStore((state) => state.isOpen)
   const setIsOpen = useProfileSidebarStore((state) => state.setIsOpen)
@@ -40,8 +40,8 @@ export default function AccountSidebar({
       icon: Settings,
     },
     {
-      name: "Опыт работы",
-      href: PROFILE_RESUME_PATH,
+      name: "Посты",
+      href: PROFILE_POSTS_PATH,
       icon: Briefcase,
     },
   ]

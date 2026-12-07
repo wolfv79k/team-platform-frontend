@@ -9,13 +9,14 @@ import {
   ADD_PROJECT_PATH,
   OWN_PROFILE_PATH,
   PROFILE_PROJECTS_PATH,
-  PROFILE_RESUME_PATH,
+  PROFILE_POSTS_PATH,
   PROFILE_SETTINGS_PATH,
   publicProfilePath,
 } from "@/shared/lib/profile-routes"
 import { useProfileSidebarStore } from "@/shared/store/profile-sidebar.store"
 import ProfileLinks from "./profile-links"
 import ProfilePortfolio from "./profile-portfolio"
+import ProfilePosts from "./profile-posts"
 import ProfileSidebar from "./profile-sidebar"
 import { ProfileAvatar, ProfileIcon } from "./profile-media"
 import { levelLabels, newProjectPath } from "@/shared/lib/project-display"
@@ -28,8 +29,7 @@ import ThemeButton from "../layout/theme-button"
 const tabs = [
   { key: "portfolio", label: "Портфолио", href: OWN_PROFILE_PATH },
   { key: "projects", label: "Проекты", href: PROFILE_PROJECTS_PATH },
-  { key: "resume", label: "Резюме", href: PROFILE_RESUME_PATH },
-  { key: "posts", label: "Посты", href: `${OWN_PROFILE_PATH}?tab=posts` },
+  { key: "posts", label: "Посты", href: PROFILE_POSTS_PATH },
 ] as const
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -65,7 +65,7 @@ function SkillBadge({ skill, level }: { skill: string; level?: SkillLevel }) {
 }
 
 export default function PersonalProfile({ profile }: { profile: ProfileView }) {
-  const { username, name, avatarUrl, createdAt, bio, city, projects, skills } = profile
+  const { username, name, avatarUrl, createdAt, bio, city, projects, skillDetails } = profile
   const displayName = name || username
   const joined = Date.parse(createdAt)
   const pathname = usePathname()
@@ -162,8 +162,8 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             aria-label="Навыки"
             className="mt-5 flex flex-wrap items-center justify-center gap-[7px]"
           >
-            {skills.map((skill) => (
-              <SkillBadge key={skill} skill={skill} />
+            {skillDetails.map(({ name, level }) => (
+              <SkillBadge key={name} skill={name} level={level} />
             ))}
             <li>
               <Link
@@ -290,41 +290,14 @@ export default function PersonalProfile({ profile }: { profile: ProfileView }) {
             </>
           )}
 
-          {activeTab === "resume" && (
-            <>
-              <h2 className="text-section font-semibold">Резюме</h2>
-              {skills.length ? (
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {profile.skillDetails.map(({ name, level }) => (
-                    <SkillBadge key={name} skill={name} level={level} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-sm text-account-subtle">
-                  Здесь будет информация о твоём опыте и навыках.
-                </p>
-              )}
-            </>
-          )}
-
-          {activeTab === "posts" && (
-            <>
-              <h2 className="text-section font-semibold">Посты</h2>
-              <p className="mt-2 text-sm text-account-subtle">
-                  Публикации создаются в сообществах. Список постов в профиле пока недоступен.
-              </p>
-                <Link href="/communities" className={`${actionClass} mt-4 inline-flex px-3 py-2 text-compact`}>
-                  Открыть сообщества
-                </Link>
-            </>
-          )}
+          {activeTab === "posts" && <ProfilePosts username={username} own />}
         </section>
       </article>
       <ProfileSidebar
         username={username}
         name={displayName}
         avatarUrl={avatarUrl}
-        resume={activeTab === "resume"}
+        posts={activeTab === "posts"}
       />
     </>
   )

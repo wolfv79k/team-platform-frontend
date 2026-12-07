@@ -2,7 +2,7 @@ export const PROFILE_USERNAME_TAKEN = "Этот ник уже занят."
 
 export const OWN_PROFILE_PATH = "/user"
 export const PROFILE_PROJECTS_PATH = `${OWN_PROFILE_PATH}?tab=projects`
-export const PROFILE_RESUME_PATH = `${OWN_PROFILE_PATH}?tab=resume`
+export const PROFILE_POSTS_PATH = `${OWN_PROFILE_PATH}?tab=posts`
 export const PROFILE_SETTINGS_PATH = `${OWN_PROFILE_PATH}/settings/profile-edit`
 export const ADD_PROJECT_PATH = `${OWN_PROFILE_PATH}/settings/add-project`
 

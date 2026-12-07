@@ -1,4 +1,4 @@
-import type { ProjectStatus, SkillLevel } from "./enums"
+import type { ApplicationStatus, ApplicationType, ProjectStatus, SkillLevel } from "./enums"
 import type {
   Community,
   CommunityMember,
@@ -70,9 +70,14 @@ export type ProjectApplicationView = Omit<ProjectApplication, "project" | "user"
   user: PublicUser
   role: Role
 }
+export type IdeaProjectView = Pick<Project, "id" | "name" | "authorId" | "status"> & {
+  author?: Pick<PublicUser, "id" | "name" | "username">
+}
 export type IdeaView = Omit<Idea, "author" | "project"> & {
   author: PublicUser
   project: ProjectRecord | null
+  projects?: IdeaProjectView[]
+  _count?: { projects: number }
 }
 type CommunityRecord = Omit<Community, "creator" | "communityMembers" | "posts">
 export type CommunityView = CommunityRecord & { creator: PublicUser; membersCount: number }
@@ -95,6 +100,7 @@ export interface ProjectFields {
 }
 export interface CreateProjectInput extends ProjectFields {
   roleId: number
+  portfolioOnly?: boolean
 }
 export type UpdateProjectInput = Partial<ProjectFields> & { status?: ProjectStatus }
 export type SetSkillInput = { skillLevel: SkillLevel }
@@ -104,16 +110,70 @@ export type CommunityPostView = Omit<Post, "author" | "community" | "comments"> 
   author: PublicUser
 }
 export type PostCommentView = Omit<Comment, "author" | "post"> & { author: PublicUser }
+export type ProfilePost = Pick<Post, "id" | "title" | "text" | "imageUrl" | "createdAt"> & {
+  community: Pick<Community, "id" | "name">
+}
 export type CreatePostInput = { text: string; title?: string }
+export type TeamUser = Pick<PublicUser, "id" | "username" | "name" | "avatarUrl">
+export type TeamMemberRole = "OWNER" | "ADMIN" | "MEMBER"
 export type TeamSummary = Pick<Team, "id" | "name" | "description" | "captainId" | "createdAt">
-export type TeamDetail = TeamSummary & {
+export type PeopleFilters = PageParams & { search?: string; skillId?: number }
+export type PublicProfileListItem = TeamUser & {
+  bio: string | null
+  location: { name: string } | null
+  userSkills: { skill: Skill }[]
+}
+export type TeamInviteOption = { id: number; name: string; openRoles: TeamPosition[] }
+export type TeamPosition = { roleId: number; role: Role; slots: number; description: string | null }
+export type TeamListItem = TeamSummary & {
+  recruitmentOpen: boolean
+  captain: TeamUser
+  teamSkills: { skillLevel: SkillLevel; skill: Skill }[]
+  openRoles: TeamPosition[]
+  myRole: TeamMemberRole | null
+  _count: { teamMembers: number }
+}
+export type TeamDetail = TeamListItem & {
   teamMembers: {
     userId: number
     contribution: string | null
-    user: Pick<PublicUser, "id" | "username" | "name" | "avatarUrl">
+    role: Exclude<TeamMemberRole, "OWNER">
+    user: TeamUser
   }[]
+  projects: Pick<Project, "id" | "name">[]
 }
-export type TeamInput = { name: string; description?: string | null }
+export type TeamInput = { name: string; description?: string | null; recruitmentOpen?: boolean }
+export type TeamFilters = PageParams & {
+  search?: string
+  skillId?: number
+  roleId?: number
+  recruitmentOpen?: boolean
+}
+export type TeamApplicationStatus = ApplicationStatus | "WITHDRAWN"
+export type TeamApplicationDirection = "incoming" | "outgoing"
+export type TeamApplicationAction = "accept" | "decline" | "withdraw"
+export type TeamApplicationFilters = PageParams & {
+  applicationId?: number
+  type?: ApplicationType
+  status?: TeamApplicationStatus
+  direction?: TeamApplicationDirection
+}
+export type TeamApplicationView = {
+  id: number
+  type: ApplicationType
+  status: TeamApplicationStatus
+  createdAt: string
+  message: string | null
+  team: Pick<TeamSummary, "id" | "name" | "captainId">
+  role: Role | null
+  user: TeamUser
+  sender: TeamUser | null
+  direction: TeamApplicationDirection
+  canDecide: boolean
+  canWithdraw: boolean
+}
+export type TeamApplicationInput = { roleId?: number; userId?: number; message?: string }
+
 export type HackathonView = Omit<Hackathon, "hackathonTeams">
 export type CreateHackathonInput = Pick<
   Hackathon,
@@ -123,4 +183,4 @@ export type CreateHackathonInput = Pick<
   location?: string
   organizerUrl?: string
 }
-export type NotificationView = Omit<Notification, "recipient"> & { projectId: number | null }
+export type NotificationView = Omit<Notification, "recipient"> & { projectId: number | null; canDecideTeamApplication?: boolean }

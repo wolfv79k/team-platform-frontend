@@ -40,7 +40,7 @@ function PortfolioWorkFields({ viewerId }: { viewerId: number }) {
   const [skills, setSkills] = useState<SelectedSkill[]>(initial?.input.skills ?? [])
   const [status, setStatus] = useState(initial?.input.status ?? ProjectStatus.ENDED)
   const [validation, setValidation] = useState("")
-  const { mutation, createdId } = useCreateProjectForm(viewerId, recoveryKey, undefined, initial?.created)
+  const { mutation, createdId } = useCreateProjectForm(viewerId, recoveryKey, undefined, initial?.created, true)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -137,8 +137,7 @@ function PortfolioWorkFields({ viewerId }: { viewerId: number }) {
         <div className="project-form-note">
           <Info size={16} />
           <p>
-            Работа также появится в общем каталоге. При необходимости на странице проекта можно
-            открыть набор участников.
+            Работа будет видна в твоём профиле и по прямой ссылке.
           </p>
         </div>
       </fieldset>

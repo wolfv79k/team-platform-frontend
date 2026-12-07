@@ -38,6 +38,19 @@ export const projectsApi = {
     if (data.status !== status) throw new Error("Сервер не подтвердил изменение статуса проекта.")
     return data
   },
+  setPortfolio: async (id: number, portfolioOnly: boolean) =>
+    (await apiClient.patch<{ portfolioOnly: boolean }>(p.portfolio(id), { portfolioOnly })).data,
+  uploadCover: async (id: number, file: File) => {
+    const data = new FormData()
+    data.append("cover", file)
+    return (await apiClient.post<{ coverImageUrls: string[] }>(p.covers(id), data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })).data
+  },
+  makeCoverPrimary: async (id: number, url: string) =>
+    (await apiClient.patch<{ coverImageUrls: string[] }>(p.covers(id), { url })).data,
+  removeCover: async (id: number, url: string) =>
+    (await apiClient.delete<{ coverImageUrls: string[] }>(p.covers(id), { params: { url } })).data,
   remove: async (id: number) => {
     await apiClient.delete(p.detail(id))
   },

@@ -144,7 +144,9 @@ export async function syncProjectSkills(projectId: number, selected: SelectedSki
 }
 
 /** Create only once. A failed follow-up request can be retried without duplicating the project. */
-export function useCreateProjectForm(viewerId: number, recoveryKey: string, ideaId?: number, recovered?: CreatedDraft) {
+export function useCreateProjectForm(
+  viewerId: number, recoveryKey: string, ideaId?: number, recovered?: CreatedDraft, portfolioOnly = false,
+) {
   const draft = useRef<CreatedDraft | null>(recovered ?? null)
   const [createdId, setCreatedId] = useState<number | null>(recovered?.id ?? null)
 
@@ -154,13 +156,14 @@ export function useCreateProjectForm(viewerId: number, recoveryKey: string, idea
     if (!draft.current) {
       const created = ideaId
         ? await ideasApi.convert(ideaId, input.roleId)
-        : await projectsApi.create({ ...input.fields, roleId: input.roleId })
+        : await projectsApi.create({ ...input.fields, roleId: input.roleId, ...(portfolioOnly ? { portfolioOnly } : {}) })
       draft.current = { id: created.id, roleId: input.roleId, status: created.status }
       setCreatedId(created.id)
       saveProjectRecovery(recoveryKey, input, draft.current)
     }
 
     const id = draft.current.id
+    if (portfolioOnly && retry) await projectsApi.setPortfolio(id, true)
     if (retry || ideaId) {
       const updated = await projectsApi.update(id, input.fields)
       draft.current.status = updated.status

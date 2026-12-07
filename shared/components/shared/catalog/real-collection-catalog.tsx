@@ -49,9 +49,9 @@ function IdeaCard({ idea }: { idea: IdeaView }) {
             </Link>
             <time dateTime={idea.createdAt}>{dateFormat.format(new Date(idea.createdAt))}</time>
           </div>
-          {idea.projectId && (
-            <Link href={`/projects/${idea.projectId}`} className="idea-project-link">
-              <Icon icon={Link2} /> Есть проект
+          {(idea._count?.projects || idea.projectId) && (
+            <Link href={`/ideas/${idea.id}`} className="idea-project-link">
+              <Icon icon={Link2} /> Проекты по идее
             </Link>
           )}
         </div>

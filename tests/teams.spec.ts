@@ -8,10 +8,14 @@ async function signIn(page: Page, username: string, target: string) {
   await expect(page).toHaveURL(new RegExp(`${target}$`), { timeout: 30_000 })
 }
 
-test("the captain sees only real teams and can register for a hackathon", async ({ page }) => {
+test("the captain can filter their teams and register for a hackathon", async ({ page }) => {
   await page.goto("/teams")
-  await expect(page.getByRole("heading", { name: "Мои команды" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Команды", exact: true })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Команда кандидата" })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole("button", { name: "Открыт набор", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Команда кандидата" })).toHaveCount(0)
   await signIn(page, "owner", "/teams")
+  await page.getByRole("button", { name: "Мои команды" }).click()
   await expect(page.getByRole("link", { name: "Команда капитана" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Команда кандидата" })).toHaveCount(0)
   await expect(page.getByRole("link", { name: "Хакатоны", exact: true })).toHaveCount(0)
@@ -73,6 +77,7 @@ test("administrator can publish a hackathon with a registration deadline", async
 
 test("a captain can create, view and edit their team through the API", async ({ page }) => {
   await signIn(page, "moderator", "/teams")
+  await page.getByRole("button", { name: "Мои команды" }).click()
   await expect(page.getByRole("heading", { name: "У тебя пока нет команд" })).toBeVisible()
   await page.getByRole("link", { name: "Создать команду" }).click()
   await page.getByLabel("Название команды").fill("Новая команда")
@@ -94,7 +99,41 @@ test("a captain can create, view and edit their team through the API", async ({ 
 
   await page.goto("/teams/1/edit")
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "Действие доступно только капитану команды",
+    "Действие доступно руководству команды",
   )
   await expect(page.getByRole("button", { name: "Сохранить изменения" })).toHaveCount(0)
+})
+
+test("an application can be accepted from notifications and remains in team history", async ({ page, browser, baseURL }) => {
+  await signIn(page, "applicant", "/teams")
+  await page.getByRole("searchbox", { name: "Поиск по командам" }).fill("капитана")
+  await page.getByRole("combobox", { name: "Навык", exact: true }).selectOption("1")
+  await page.getByRole("combobox", { name: "Открытая роль" }).selectOption("1")
+  await page.getByRole("link", { name: "Команда капитана" }).click()
+  await page.getByRole("link", { name: "Откликнуться" }).click()
+  await expect(page.getByLabel("Позиция", { exact: true })).toHaveValue("1")
+  await page.getByLabel("Сопроводительное сообщение").fill("Могу помочь с интерфейсом.")
+  await page.getByRole("button", { name: "Отправить заявку" }).click()
+  await expect(page.getByText("Могу помочь с интерфейсом.")).toBeVisible()
+
+  const captain = await browser.newPage({ baseURL })
+  try {
+    await signIn(captain, "owner", "/teams")
+    await captain.getByRole("button", { name: "Уведомления", exact: true }).filter({ visible: true }).click()
+    const notice = captain.getByRole("article").filter({ hasText: "Новая заявка в команду" })
+    await notice.getByRole("button", { name: "Принять" }).click()
+    await expect(notice.getByRole("button", { name: "Принять" })).toHaveCount(0)
+    await notice.getByRole("link", { name: "Открыть" }).click()
+    await expect(captain.getByText("Могу помочь с интерфейсом.")).toBeVisible()
+    await expect(captain.getByRole("article").getByText("Принято", { exact: true })).toBeVisible()
+  } finally {
+    await captain.close()
+  }
+
+  await page.goto("/teams")
+  await page.getByRole("button", { name: "Мои команды" }).click()
+  await expect(page.getByRole("link", { name: "Команда капитана" })).toBeVisible()
+  await page.getByRole("link", { name: "Заявки и приглашения" }).click()
+  await page.getByRole("button", { name: "Исходящие" }).click()
+  await expect(page.getByRole("article").getByText("Принято", { exact: true })).toBeVisible()
 })

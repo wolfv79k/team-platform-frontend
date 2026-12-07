@@ -21,6 +21,8 @@ import type { CreateHackathonInput, HackathonView } from "@/types/api"
 import { Tag } from "./catalog-tags"
 import { FormField, FormHeading, FormSection, ProjectFormFooter } from "./project-form-fields"
 import { CatalogPagination } from "./catalog-pagination"
+import { PhotoCover } from "./catalog-media"
+import { CoverManager } from "./cover-manager"
 
 const dateTime = new Intl.DateTimeFormat("ru-RU", {
   dateStyle: "long",
@@ -59,8 +61,14 @@ function eventStatus(hackathon: HackathonView, now: number) {
 function HackathonCard({ item, now }: { item: HackathonView; now: number }) {
   const start = new Date(item.startDate)
   const status = eventStatus(item, now)
+  const cover = httpUrl(item.coverImageUrl)
   return (
-    <article className="entity-row event-row grid! grid-cols-[60px_minmax(0,1fr)]! gap-4! sm:gap-5!">
+    <article className={`entity-row event-row grid! gap-4! sm:gap-5! grid-cols-[60px_minmax(0,1fr)]!${cover ? " sm:grid-cols-[60px_minmax(0,1fr)_clamp(128px,22vw,230px)]!" : ""}`}>
+      {cover && (
+        <figure className="cover-frame col-span-full sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:self-start">
+          <PhotoCover photo={{ src: cover, width: 640, height: 360, alt: item.name }} />
+        </figure>
+      )}
       <time className="date-tile" dateTime={item.startDate}>
         <span>{monthFormat.format(start)}</span>
         <strong>{dayFormat.format(start)}</strong>
@@ -337,6 +345,9 @@ function Registration({ hackathon, now }: { hackathon: HackathonView; now: numbe
 }
 
 export function HackathonPage({ id }: { id: number }) {
+  const viewer = useViewer()
+  const client = useQueryClient()
+  const refreshCover = () => client.invalidateQueries({ queryKey: ["hackathons"] })
   const now = useCurrentTime()
   const query = useQuery({
     queryKey: keys.detail(id),
@@ -345,6 +356,7 @@ export function HackathonPage({ id }: { id: number }) {
   const item = query.data
   const status = item && eventStatus(item, now)
   const organizerUrl = httpUrl(item?.organizerUrl)
+  const cover = httpUrl(item?.coverImageUrl)
   return (
     <BrowseLayout title={item?.name || "События"} back="/events">
       {query.isPending ? (
@@ -359,8 +371,13 @@ export function HackathonPage({ id }: { id: number }) {
         </div>
       ) : item && (
         <article className="entity-detail detail-page">
-          <header className="detail-hero detail-hero-content">
-            <div className="entity-heading">
+          <header className="detail-hero">
+            {cover && (
+              <figure className="cover-frame">
+                <PhotoCover photo={{ src: cover, width: 1600, height: 900, alt: item.name }} />
+              </figure>
+            )}
+            <div className="entity-heading detail-hero-content">
               <span className="entity-mark" aria-hidden="true">
                 <Trophy size={25} />
               </span>
@@ -381,6 +398,11 @@ export function HackathonPage({ id }: { id: number }) {
                   {item.description || "Описание пока не добавлено."}
                 </p>
               </section>
+              {viewer?.role === "ADMIN" && (
+                <CoverManager title="Обложка события" images={cover ? [cover] : []}
+                  onUpload={async (file) => { await hackathonsApi.uploadCover(id, file); await refreshCover() }}
+                  onRemove={async () => { await hackathonsApi.removeCover(id); await refreshCover() }} />
+              )}
               <section className="entity-section">
                 <h2>Время и место</h2>
                 <dl className="event-schedule">
