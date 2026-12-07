@@ -5,7 +5,7 @@ import "@/app/styles/catalog.css"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowUpRight, ChevronDown, Plus, Search, Users } from "lucide-react"
+import { ArrowRight, ChevronDown, Plus, Search, UserRound, Users } from "lucide-react"
 import { teamsApi } from "@/services/teams.api"
 import { apiErrorMessage } from "@/services/api-error"
 import { BrowseLayout } from "@/shared/components/shared/layout/browse-layout"
@@ -27,25 +27,34 @@ const tabs = [
 
 function TeamCard({ team }: { team: TeamListItem }) {
   return (
-    <article className="project-catalog-card">
-      <Link className="project-tile" href={`/teams/${team.id}`} aria-labelledby={`team-title-${team.id}`}>
-        <div className="project-tile-body">
-          <div className="project-tile-meta">
-            <Tag tone={team.recruitmentOpen ? "green" : ""}>
-              {team.recruitmentOpen ? "Открыт набор" : "Набор закрыт"}
-            </Tag>
-            {team.myRole && <Tag tone="blue">{teamRoleLabels[team.myRole]}</Tag>}
-            <Icon icon={ArrowUpRight} className="project-tile-arrow" />
+    <article>
+      <Link className="catalog-card" href={`/teams/${team.id}`} aria-labelledby={`team-title-${team.id}`}>
+        <div className="catalog-card-body">
+          <div className="catalog-card-heading">
+            <div className="catalog-title-line">
+              <h2 className="catalog-entry-title" id={`team-title-${team.id}`}>{team.name}</h2>
+              <Tag tone={team.recruitmentOpen ? "green" : ""}>
+                {team.recruitmentOpen ? "Открыт набор" : "Набор закрыт"}
+              </Tag>
+              {team.myRole && <Tag tone="blue">{teamRoleLabels[team.myRole]}</Tag>}
+            </div>
+            <ArrowRight className="catalog-card-arrow" size={18} aria-hidden="true" />
           </div>
-          <h2 id={`team-title-${team.id}`}>{team.name}</h2>
-          <p className="project-tile-description">{team.description || "Описание пока не добавлено."}</p>
+          <p className="catalog-card-description">{team.description || "Описание пока не добавлено."}</p>
           <Skills names={team.teamSkills.map(({ skill }) => skill.name)} />
-          {team.recruitmentOpen && team.openRoles.length > 0 && (
-            <p className="project-tile-role"><Users size={15} aria-hidden="true" />
-              Открытые роли: {team.openRoles.map(({ role }) => role.name).join(", ")}
-            </p>
-          )}
-          <small>{plural(team._count.teamMembers, "участник", "участника", "участников")} · {team.captain.name || team.captain.username}</small>
+          <div className="catalog-card-meta">
+            <span>
+              <Users size={15} aria-hidden="true" />
+              {plural(team._count.teamMembers, "участник", "участника", "участников")}
+            </span>
+            <span>
+              <UserRound size={15} aria-hidden="true" />
+              Капитан: {team.captain.name || team.captain.username}
+            </span>
+            {team.recruitmentOpen && team.openRoles.length > 0 && (
+              <span>Открытые роли: {team.openRoles.map(({ role }) => role.name).join(", ")}</span>
+            )}
+          </div>
         </div>
       </Link>
     </article>
@@ -169,7 +178,7 @@ export default function TeamCatalog() {
         ) : (
           <>
             {teams.data.items.length ? (
-              <div className="project-cards">
+              <div className="catalog-stack">
                 {teams.data.items.map((team) => <TeamCard key={team.id} team={team} />)}
               </div>
             ) : (

@@ -39,7 +39,9 @@
     ".next/playwright/types/**/*.ts",
     ".next/playwright/dev/types/**/*.ts",
     ".next/team-preview/types/**/*.ts",
-    ".next/team-preview/dev/types/**/*.ts"
+    ".next/team-preview/dev/types/**/*.ts",
+    ".next/catalog-review/types/**/*.ts",
+    ".next/catalog-review/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

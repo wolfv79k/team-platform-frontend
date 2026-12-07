@@ -5,7 +5,7 @@ import "@/app/styles/catalog-details.css"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Lightbulb, Link2, Plus, Search, Users } from "lucide-react"
+import { ArrowRight, Lightbulb, Link2, Plus, Search, Users } from "lucide-react"
 import { ideasApi } from "@/services/ideas.api"
 import { communitiesApi } from "@/services/communities.api"
 import { apiErrorMessage } from "@/services/api-error"
@@ -35,29 +35,29 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 function IdeaCard({ idea }: { idea: IdeaView }) {
   const author = idea.author.name || idea.author.username
   return (
-    <article className="idea-entry">
-      <div className="idea-entry-body">
+    <article className="catalog-card">
+      <div className="catalog-card-mark catalog-mark-icon" aria-hidden="true">
+        <Lightbulb size={20} />
+      </div>
+      <div className="catalog-card-body">
         <h2 className="catalog-entry-title">
           <Link href={`/ideas/${idea.id}`}>{idea.name}</Link>
         </h2>
-        <p className="catalog-excerpt">{idea.description || "Описание пока не добавлено."}</p>
-        <div className="idea-entry-meta">
+        <p className="catalog-card-description">{idea.description || "Описание пока не добавлено."}</p>
+        <div className="catalog-card-meta">
           <div className="idea-byline">
             <Link href={`/${encodeURIComponent(idea.author.username)}`}>
               <ProfileAvatar name={author} url={idea.author.avatarUrl} size={26} />
-              {author}
+              <span>{author}</span>
             </Link>
             <time dateTime={idea.createdAt}>{dateFormat.format(new Date(idea.createdAt))}</time>
           </div>
-          {(idea._count?.projects || idea.projectId) && (
+          {((idea._count?.projects ?? 0) > 0 || !!idea.projectId) && (
             <Link href={`/ideas/${idea.id}`} className="idea-project-link">
               <Icon icon={Link2} /> Проекты по идее
             </Link>
           )}
         </div>
-      </div>
-      <div className="catalog-cover is-fallback" aria-hidden="true">
-        <Icon icon={Lightbulb} />
       </div>
     </article>
   )
@@ -66,29 +66,27 @@ function IdeaCard({ idea }: { idea: IdeaView }) {
 function CommunityCard({ community }: { community: CommunityView }) {
   const viewer = useViewer()
   return (
-    <article className="community-card">
-      <div className="community-card-summary">
-        <div className="catalog-cover is-fallback" aria-hidden="true">
-          <Icon icon={Users} />
+    <article>
+      <Link className="catalog-card" href={`/communities/${community.id}`} aria-labelledby={`community-title-${community.id}`}>
+        <div className="catalog-card-mark catalog-mark-icon" aria-hidden="true">
+          <Users size={20} />
         </div>
-        <div className="community-card-body">
-          <div className="catalog-title-line">
-            <h2 className="catalog-entry-title">
-              <Link href={`/communities/${community.id}`}>{community.name}</Link>
-            </h2>
-            {viewer?.id === community.creatorId && <Tag tone="blue">Ты создатель</Tag>}
+        <div className="catalog-card-body">
+          <div className="catalog-card-heading">
+            <div className="catalog-title-line">
+              <h2 className="catalog-entry-title" id={`community-title-${community.id}`}>{community.name}</h2>
+              {viewer?.id === community.creatorId && <Tag tone="blue">Ты создатель</Tag>}
+            </div>
+            <ArrowRight className="catalog-card-arrow" size={18} aria-hidden="true" />
           </div>
-          <p className="catalog-excerpt">
+          <p className="catalog-card-description">
             {community.description || "Описание пока не добавлено."}
           </p>
+          <div className="catalog-card-meta">
+            <span>{plural(community.membersCount, "участник", "участника", "участников")}</span>
+          </div>
         </div>
-      </div>
-      <div className="community-card-meta">
-        <span>
-          <Icon icon={Users} />
-          {plural(community.membersCount, "участник", "участника", "участников")}
-        </span>
-      </div>
+      </Link>
     </article>
   )
 }
@@ -205,7 +203,7 @@ export default function RealCollectionCatalog({ kind }: { kind: CollectionKind }
             </button>
           </div>
         ) : items.length ? (
-          <div className={isIdeas ? "idea-index" : "community-grid"}>
+          <div className="catalog-stack">
             {items.map((item) =>
               "authorId" in item ? (
                 <IdeaCard key={item.id} idea={item} />

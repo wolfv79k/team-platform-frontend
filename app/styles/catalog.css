@@ -125,133 +125,202 @@
   }
 }
 
-:where(.site-surface) .project-cards {
+:where(.site-surface) .catalog-stack {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 18px;
-  padding-block: 24px 40px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 20px 24px;
 }
 
-:where(.site-surface) .project-catalog-card {
+:where(.site-surface) .catalog-card {
+  display: flex;
+  align-items: flex-start;
   min-width: 0;
-}
-
-:where(.site-surface) .project-tile {
-  display: block;
+  gap: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
+  overflow-wrap: anywhere;
   transition: border-color 0.15s ease;
 }
 
-:where(.site-surface) .project-tile:hover {
+:where(.site-surface) .catalog-card:is(a:hover, :has(a:hover), :focus-within) {
   border-color: var(--line-strong);
   color: var(--text);
 }
 
-:where(.site-surface) .project-tile:focus-visible {
+:where(.site-surface) a.catalog-card:focus-visible {
   outline-offset: 3px;
 }
 
-:where(.site-surface) .project-tile-photo {
+:where(.site-surface) .catalog-card-cover {
+  flex: 0 0 clamp(112px, 23%, 188px);
   aspect-ratio: 16 / 9;
+  margin: 0;
   overflow: hidden;
-  border-radius: 11px 11px 0 0;
+  border-radius: 8px;
   background: var(--hover);
 }
 
-:where(.site-surface) .project-tile-photo img {
+:where(.site-surface) .catalog-card-cover img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-:where(.site-surface) .project-tile-body {
-  padding: 17px 18px 19px;
+:where(.site-surface) .catalog-card-body {
+  flex: 1;
+  min-width: 0;
 }
 
-:where(.site-surface) .project-tile-meta {
+:where(.site-surface) .catalog-card-heading {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-:where(.site-surface) .project-tile-arrow {
+:where(.site-surface) .catalog-card-heading .catalog-title-line {
+  flex: 1;
+}
+
+:where(.site-surface) .catalog-card-arrow {
+  flex: none;
+  margin: 2px 0 0 auto;
   color: var(--secondary);
 }
 
-:where(.site-surface) .project-tile-arrow svg {
-  width: 17px;
-  height: 17px;
-}
-
-:where(.site-surface) .project-tile:hover .project-tile-arrow {
+:where(.site-surface) a.catalog-card:is(:hover, :focus-visible) .catalog-card-arrow,
+:where(.site-surface) .catalog-card .catalog-entry-title a:hover {
   color: var(--link);
 }
 
-:where(.site-surface) .project-tile h2 {
+:where(.site-surface) .catalog-card .catalog-entry-title {
   font-size: 19px;
-  line-height: 1.28;
-  letter-spacing: -0.35px;
-  overflow-wrap: anywhere;
 }
 
-:where(.site-surface) .project-tile-description {
-  margin-top: 7px;
+:where(.site-surface) .catalog-card .catalog-entry-title a {
+  display: inline;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+:where(.site-surface) .catalog-card-description {
+  max-width: 78ch;
+  margin-top: 6px;
   color: var(--secondary);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  white-space: pre-line;
 }
 
-:where(.site-surface) .project-tile .mini-skills {
-  margin-top: 13px;
+:where(.site-surface) .catalog-card .mini-skills {
+  margin-top: 10px;
 }
 
-:where(.site-surface) .project-tile-role {
+:where(.site-surface) .catalog-card-meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding-top: 12px;
-  margin-top: 14px;
-  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
   font-size: 12px;
   color: var(--secondary);
-  overflow-wrap: anywhere;
 }
 
-:where(.site-surface) .project-tile-role svg {
-  width: 15px;
-  height: 15px;
+:where(.site-surface) .catalog-card-meta > span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
 }
 
-@media (max-width: 767px) {
-  :where(.site-surface) .project-cards {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    padding-top: 18px;
+:where(.site-surface) .catalog-card-meta svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+:where(.site-surface) .catalog-card-meta .idea-byline {
+  margin-top: 0;
+  font-size: inherit;
+}
+
+:where(.site-surface) .catalog-card-meta .idea-byline > a,
+:where(.site-surface) .catalog-card-meta .idea-project-link {
+  min-width: 0;
+}
+
+:where(.site-surface) .catalog-card .catalog-card-username {
+  color: var(--secondary);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+:where(.site-surface) .catalog-card-mark {
+  flex: none;
+}
+
+:where(.site-surface) .catalog-mark-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  color: var(--link);
+}
+
+:where(.site-surface) .catalog-card .date-tile {
+  width: 48px;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--hover);
+}
+
+:where(.site-surface) .catalog-card .date-tile > strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 639px) {
+  :where(.site-surface) .catalog-stack {
+    gap: 10px;
+    padding-block: 16px 20px;
   }
 
-  :where(.site-surface) .project-tile-body {
-    padding: 15px 16px 17px;
+  :where(.site-surface) .catalog-card {
+    gap: 10px;
+    padding: 14px;
   }
 
-  :where(.site-surface) .project-tile h2 {
+  :where(.site-surface) .catalog-card .catalog-entry-title {
     font-size: 17px;
+  }
+
+  :where(.site-surface) .catalog-card-description {
+    font-size: 13px;
+  }
+
+  :where(.site-surface) .catalog-card:has(> .catalog-card-cover) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  :where(.site-surface) .catalog-card > .catalog-card-body:first-child {
+    grid-column: 1 / -1;
+  }
+
+  :where(.site-surface) .catalog-card-cover {
+    grid-column: 1 / -1;
+    width: 100%;
+    aspect-ratio: 2.4;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.site-surface) .project-tile {
+  :where(.site-surface) .catalog-card {
     transition: none;
   }
 }
@@ -478,7 +547,7 @@
 
 :where(.site-surface) .community-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 14px;
   padding-block: 20px 36px;
@@ -713,7 +782,6 @@
   }
 
   :where(.site-surface) .community-grid {
-    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding-top: 16px;
   }

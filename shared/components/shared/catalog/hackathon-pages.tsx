@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState, type FormEvent } from "react"
 import axios from "axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowUpRight, CalendarDays, MapPin, Plus, Search, Trophy } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarDays, MapPin, Plus, Search, Trophy } from "lucide-react"
 import { hackathonsApi } from "@/services/hackathons.api"
 import { teamsApi } from "@/services/teams.api"
 import { apiErrorMessage } from "@/services/api-error"
@@ -63,45 +63,40 @@ function HackathonCard({ item, now }: { item: HackathonView; now: number }) {
   const status = eventStatus(item, now)
   const cover = httpUrl(item.coverImageUrl)
   return (
-    <article className={`entity-row event-row grid! gap-4! sm:gap-5! grid-cols-[60px_minmax(0,1fr)]!${cover ? " sm:grid-cols-[60px_minmax(0,1fr)_clamp(128px,22vw,230px)]!" : ""}`}>
-      {cover && (
-        <figure className="cover-frame col-span-full sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:self-start">
-          <PhotoCover photo={{ src: cover, width: 640, height: 360, alt: item.name }} />
-        </figure>
-      )}
-      <time className="date-tile" dateTime={item.startDate}>
-        <span>{monthFormat.format(start)}</span>
-        <strong>{dayFormat.format(start)}</strong>
-      </time>
-      <div className="entity-row-content">
-        <div className="entity-row-title">
-          <h2 className="catalog-entry-title">
-            <Link href={eventPath(item.id)}>{item.name}</Link>
-          </h2>
-          <Tag tone={status === "Регистрация открыта" ? "blue" : ""}>{status}</Tag>
-        </div>
-        <div className="event-metadata">
-          <span>
-            <CalendarDays size={15} />
-            {dateOnly.formatRange(start, new Date(item.endDate))}
-          </span>
-          {item.location && (
+    <article>
+      <Link className="catalog-card" href={eventPath(item.id)} aria-labelledby={`event-title-${item.id}`}>
+        <time className="catalog-card-mark date-tile" dateTime={item.startDate} aria-hidden="true">
+          <span>{monthFormat.format(start)}</span>
+          <strong>{dayFormat.format(start)}</strong>
+        </time>
+        <div className="catalog-card-body">
+          <div className="catalog-card-heading">
+            <div className="catalog-title-line">
+              <h2 className="catalog-entry-title" id={`event-title-${item.id}`}>{item.name}</h2>
+              <Tag tone={status === "Регистрация открыта" ? "blue" : ""}>{status}</Tag>
+            </div>
+            <ArrowRight className="catalog-card-arrow" size={18} aria-hidden="true" />
+          </div>
+          <div className="catalog-card-meta">
             <span>
-              <MapPin size={15} />
-              {item.location}
+              <CalendarDays size={15} aria-hidden="true" />
+              {dateOnly.formatRange(start, new Date(item.endDate))}
             </span>
-          )}
-        </div>
-        <p className="catalog-excerpt mt-2">{item.description || "Подробности хакатона"}</p>
-        <div className="entity-row-footer">
-          <span className="reading">
+            {item.location && (
+              <span><MapPin size={15} aria-hidden="true" />{item.location}</span>
+            )}
+          </div>
+          <p className="catalog-card-description">{item.description || "Подробности хакатона"}</p>
+          <p className="catalog-card-meta">
             Регистрация до {dateTime.format(new Date(item.registrationDeadline))}
-          </span>
-          <Link href={eventPath(item.id)}>
-            Подробнее <ArrowUpRight size={13} className="inline" />
-          </Link>
+          </p>
         </div>
-      </div>
+        {cover && (
+          <div className="catalog-card-cover">
+            <PhotoCover photo={{ src: cover, width: 640, height: 360, alt: item.name }} />
+          </div>
+        )}
+      </Link>
     </article>
   )
 }
@@ -195,7 +190,7 @@ export function HackathonCatalog() {
           </div>
         ) : items.length ? (
           <>
-            <div className="grid gap-1">
+            <div className="catalog-stack">
               {items.slice((currentPage - 1) * size, currentPage * size).map((item) => (
                 <HackathonCard item={item} now={now} key={item.id} />
               ))}

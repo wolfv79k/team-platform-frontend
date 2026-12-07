@@ -19,6 +19,62 @@ test("the mobile home offers keyboard access to the catalogs", async ({ page }) 
   }
 })
 
+for (const [path, resource] of [
+  ["/projects", "projects"],
+  ["/teams", "teams"],
+  ["/directory/people", "users"],
+  ["/ideas", "ideas"],
+  ["/communities", "communities"],
+  ["/events", "hackathons"],
+]) {
+  test(`the ${resource} catalog stacks cards of different heights`, async ({ page }) => {
+    const longText = "Длинное описание карточки\n".repeat(5) + "Конец описания"
+    await page.route((url) => url.pathname === `/backend/api/${resource}`, async (route) => {
+      const sample = resource === "users"
+        ? { id: 1, name: "Автор", username: "owner", userSkills: [], location: { name: "Онлайн" } }
+        : (await (await route.fetch()).json()).items[0]
+      const cover = new URL("/photos/working-table.webp", route.request().url()).href
+      await route.fulfill({
+        json: {
+          items: [
+            { ...sample, description: "Краткое описание", slogan: null, bio: "Краткое описание" },
+            { ...sample, id: 10000, name: "Длинныйзаголовок".repeat(5), description: longText,
+              slogan: null, bio: longText, username: "catalog_sample",
+              coverImageUrl: cover, coverImageUrls: [cover] },
+          ],
+          total: 2,
+          page: 1,
+          limit: 12,
+        },
+      })
+    })
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(path)
+    const cards = page.locator(".catalog-list .catalog-card")
+    await expect(cards).toHaveCount(2)
+    const longCard = cards.filter({ hasText: "Конец описания" })
+    await expect(longCard).toHaveCount(1)
+
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      const layout = await cards.evaluateAll((elements) => {
+        const [first, second] = elements.map((card) => card.getBoundingClientRect())
+        const list = elements[0].closest(".catalog-stack")!.getBoundingClientRect()
+        return {
+          aligned: first.left === list.left && second.left === list.left &&
+            first.right === list.right && second.right === list.right,
+          stacked: first.bottom <= second.top && first.height !== second.height,
+          fits: elements.every((card) => card.scrollWidth <= card.clientWidth),
+        }
+      })
+      expect(layout).toEqual({ aligned: true, stacked: true, fits: true })
+      const description = longCard.locator(".catalog-card-description")
+      expect(await description.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true)
+    }
+  })
+}
+
 test("registration fits at 320px and explains password errors at the field", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
   const response = await page.goto("/register")

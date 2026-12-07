@@ -4,7 +4,7 @@
 import "@/app/styles/catalog.css"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ChevronDown, MapPin, Search } from "lucide-react"
+import { ArrowRight, ChevronDown, MapPin, Search } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { peopleApi } from "@/services/people.api"
 import { apiErrorMessage } from "@/services/api-error"
@@ -22,24 +22,31 @@ function PersonCard({ person }: { person: PublicProfileListItem }) {
   const name = person.name || person.username
   const path = publicProfilePath(person.username)
   const titleId = `person-title-${person.id}`
-  const body = (
-    <div className="project-tile-body">
-      <div className="member-row mb-3">
+  const content = (
+    <>
+      <div className="catalog-card-mark" aria-hidden="true">
         <ProfileAvatar name={name} url={person.avatarUrl} size={44} />
-        <div className="min-w-0 break-words">
-          <h2 id={titleId}>{name}</h2>
-          <small>@{person.username}</small>
-        </div>
       </div>
-      {person.bio && <p className="project-tile-description break-words">{person.bio}</p>}
-      <Skills names={person.userSkills.map(({ skill }) => skill.name)} />
-      {person.location && <p className="project-tile-role"><MapPin size={15} aria-hidden="true" />{person.location.name}</p>}
-    </div>
+      <div className="catalog-card-body">
+        <div className="catalog-card-heading">
+          <h2 className="catalog-entry-title" id={titleId}>{name}</h2>
+          {path && <ArrowRight className="catalog-card-arrow" size={18} aria-hidden="true" />}
+        </div>
+        <p className="catalog-card-username">@{person.username}</p>
+        {person.bio && <p className="catalog-card-description">{person.bio}</p>}
+        <Skills names={person.userSkills.map(({ skill }) => skill.name)} />
+        {person.location && (
+          <div className="catalog-card-meta">
+            <span><MapPin size={15} aria-hidden="true" />{person.location.name}</span>
+          </div>
+        )}
+      </div>
+    </>
   )
   return (
-    <article className="project-catalog-card">
-      {path ? <Link className="project-tile" href={path} aria-labelledby={titleId}>{body}</Link>
-        : <div className="project-tile">{body}</div>}
+    <article>
+      {path ? <Link className="catalog-card" href={path} aria-labelledby={titleId}>{content}</Link>
+        : <div className="catalog-card">{content}</div>}
     </article>
   )
 }
@@ -104,7 +111,9 @@ export default function PeopleCatalog({ search, skillId, page }: {
         ) : (
           <>
             {people.data.items.length ? (
-              <div className="project-cards">{people.data.items.map((person) => <PersonCard key={person.id} person={person} />)}</div>
+              <div className="catalog-stack">
+                {people.data.items.map((person) => <PersonCard key={person.id} person={person} />)}
+              </div>
             ) : (
               <div className="empty-tab">
                 <Icon icon={Search} />

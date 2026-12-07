@@ -4,7 +4,7 @@ import "@/app/styles/catalog.css"
 import "@/app/styles/catalog-details.css"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { ArrowUpRight, ChevronDown, Plus, Search, Users } from "lucide-react"
+import { ArrowRight, ChevronDown, Plus, Search, Users } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useProjects, useMyProjects, useSkills, useRoles } from "@/shared/lib/project-queries"
 import { httpUrl, loginUrl, statusLabels, statusTone } from "@/shared/lib/project-display"
@@ -21,37 +21,41 @@ export function RealProjectCard({ project }: { project: ProjectListItem }) {
   const photo = httpUrl(project.coverImageUrls?.[0]) ?? httpUrl(project.logoUrl)
   const vacancies = project.projectOpenRoles.filter(({ slots }) => slots > 0)
   return (
-    <article className="project-catalog-card">
+    <article>
       <Link
-        className="project-tile"
+        className="catalog-card"
         href={`/projects/${project.id}`}
         aria-labelledby={`catalog-title-${project.id}`}
       >
-        {photo && (
-          <div className="project-tile-photo">
-            <PhotoCover photo={{ src: photo, width: 640, height: 360, alt: project.name }} />
+        <div className="catalog-card-body">
+          <div className="catalog-card-heading">
+            <div className="catalog-title-line">
+              <h2 className="catalog-entry-title" id={`catalog-title-${project.id}`}>{project.name}</h2>
+              <Tag tone={statusTone[project.status]}>{statusLabels[project.status]}</Tag>
+            </div>
+            <ArrowRight className="catalog-card-arrow" size={18} aria-hidden="true" />
           </div>
-        )}
-        <div className="project-tile-body">
-          <div className="project-tile-meta">
-            <Tag tone={statusTone[project.status]}>{statusLabels[project.status]}</Tag>
-            <Icon icon={ArrowUpRight} className="project-tile-arrow" />
-          </div>
-          <h2 id={`catalog-title-${project.id}`}>{project.name}</h2>
-          <p className="project-tile-description">
+          <p className="catalog-card-description">
             {project.slogan || project.description || "Описание пока не добавлено"}
           </p>
           <Skills names={project.projectSkills.map(({ skill }) => skill.name)} />
           {vacancies.length > 0 && (
-            <p className="project-tile-role">
-              <Icon icon={Users} />
+            <div className="catalog-card-meta">
               <span>
-                Открытые роли:{" "}
-                {vacancies.map(({ role, slots }) => `${role.name} (${slots})`).join(", ")}
+                <Users size={15} aria-hidden="true" />
+                <span>
+                  Открытые роли:{" "}
+                  {vacancies.map(({ role, slots }) => `${role.name} (${slots})`).join(", ")}
+                </span>
               </span>
-            </p>
+            </div>
           )}
         </div>
+        {photo && (
+          <div className="catalog-card-cover">
+            <PhotoCover photo={{ src: photo, width: 640, height: 360, alt: project.name }} />
+          </div>
+        )}
       </Link>
     </article>
   )
@@ -249,7 +253,7 @@ export default function ProjectCatalog() {
           </div>
         ) : projects.data.items.length ? (
           <>
-            <div className="project-cards">
+            <div className="catalog-stack">
               {projects.data.items.map((project) => (
                 <RealProjectCard key={project.id} project={project} />
               ))}
