@@ -1,11 +1,8 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Input } from "@/shared/components/ui/input"
 import ThemeButton from "@/shared/components/shared/layout/theme-button"
-import { Button } from "@/shared/components/ui/button"
 import {
   OWN_PROFILE_PATH,
   PROFILE_POSTS_PATH,
@@ -102,38 +99,6 @@ export default function ProfileSidebar({
           })}
           <SignOutButton />
         </nav>
-        <section className="rounded-xl border border-account-stroke bg-account-panel px-[15px] py-[17px]">
-          <h2 className="flex items-center gap-[9px] text-xs font-semibold">
-            <Image
-              src="/icons/profile/headhunter.png"
-              alt=""
-              width={20}
-              height={20}
-              className="rounded-full"
-            />
-            Импорт резюме с HH.ru
-          </h2>
-          <label
-            htmlFor="profile-resume-import"
-            className="mt-[19px] mb-[7px] block text-caption text-account-subtle"
-          >
-            Ссылка на резюме
-          </label>
-          <Input
-            id="profile-resume-import"
-            type="url"
-            placeholder="https://hh.ru/resume/..."
-            disabled
-            className="h-[34px] rounded-lg text-caption"
-          />
-          <p className="pt-2 pb-3 text-caption text-account-subtle">Импорт пока недоступен</p>
-          <Button
-            disabled
-            className="h-[34px] bg-account-unavailable text-xs text-account-subtle disabled:opacity-85"
-          >
-            Автозаполнение
-          </Button>
-        </section>
       </aside>
     </>
   )

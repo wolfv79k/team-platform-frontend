@@ -103,39 +103,6 @@ export default function AccountSidebar({
             )
           })}
         </nav>
-
-        {/* HH.ru без поиска, аватара и уведомлений */}
-        <section className="mt-4 rounded-xl border border-gray-200 p-2.5">
-          <div className="mb-3 flex items-center gap-1.5">
-            <Image src="/HeadHanter.png" alt="HH.ru" width={18} height={18} className="shrink-0" />
-
-            <h3 className="text-sm font-normal leading-tight text-gray-900">
-              Заполни профиль с помощью HH.ru
-            </h3>
-          </div>
-
-          <label htmlFor="hh-profile-mobile" className="mb-1.5 block text-xs text-gray-500">
-            Ссылка на профиль HH.ru
-          </label>
-
-          <Input
-            id="hh-profile-mobile"
-            type="url"
-            placeholder="https://hh.ru/..."
-            tabIndex={isOpen ? 0 : -1}
-            className="h-8 border-gray-200 text-xs shadow-none"
-          />
-
-          <p className="mt-1.5 text-xs text-gray-500">Введите ссылку на свой профиль</p>
-
-          <Button
-            type="button"
-            tabIndex={isOpen ? 0 : -1}
-            className="mt-2 h-8 rounded-md bg-indigo-500 px-4 hover:bg-indigo-600"
-          >
-            Автозаполнение
-          </Button>
-        </section>
       </aside>
 
       {/* Десктопная панель справа — исходный вариант */}
@@ -187,36 +154,6 @@ export default function AccountSidebar({
             </Link>
           ))}
         </nav>
-
-        <section className="mt-4 rounded-xl border border-gray-200 p-2.5">
-          <div className="mb-3 flex items-center gap-1.5">
-            <Image src="/HeadHanter.png" alt="HH.ru" width={18} height={18} className="shrink-0" />
-
-            <h3 className="text-sm font-normal leading-tight text-gray-900">
-              Заполни профиль с помощью HH.ru
-            </h3>
-          </div>
-
-          <label htmlFor="hh-profile-desktop" className="mb-1.5 block text-xs text-gray-500">
-            Ссылка на профиль HH.ru
-          </label>
-
-          <Input
-            id="hh-profile-desktop"
-            type="url"
-            placeholder=""
-            className="h-6 border-gray-200 text-xs shadow-none"
-          />
-
-          <p className="mt-1.5 text-xs text-gray-500">Введите ссылку на свой профиль</p>
-
-          <Button
-            type="button"
-            className="mt-2 h-6 rounded-md bg-indigo-500 px-5 py-4 hover:bg-indigo-600"
-          >
-            Автозаполнение
-          </Button>
-        </section>
       </aside>
     </>
   )
