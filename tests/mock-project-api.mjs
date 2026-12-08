@@ -173,7 +173,9 @@ const server = createServer(async (req, res) => {
   }
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
-  const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}
+  const rawBody = Buffer.concat(chunks).toString()
+  const multipart = req.headers["content-type"]?.startsWith("multipart/form-data;")
+  const body = rawBody && !multipart ? JSON.parse(rawBody) : {}
   const paginate = (items) => {
     const page = Number(url.searchParams.get("page") || 1)
     const limit = Math.min(Number(url.searchParams.get("limit") || 10), 50)
@@ -303,6 +305,14 @@ const server = createServer(async (req, res) => {
     const item = hackathons.find(event => event.id === Number(id))
     if (!item) return fail(404, "Хакатон не найден")
     if (!sub && method === "GET") return send(200, item)
+    if (sub === "cover" && (method === "PUT" || method === "DELETE")) {
+      if (!auth) return fail(401, "Unauthorized")
+      if (auth.role !== "ADMIN") return fail(403, "Forbidden")
+      if (method === "PUT" && (!multipart || !rawBody.includes('name="cover"; filename=')))
+        return fail(400, "Выберите изображение обложки")
+      item.coverImageUrl = method === "PUT" ? `http://${req.headers.host}/media/test.png` : null
+      return send(200, { coverImageUrl: item.coverImageUrl })
+    }
     if (sub === "teams" && method === "PUT") {
       if (!auth) return fail(401, "Unauthorized")
       const team = teams.find(team => team.id === Number(arg))
@@ -363,6 +373,14 @@ const server = createServer(async (req, res) => {
     if (method === "DELETE") return userSocialLinks.delete(key) ? send(204) : fail(404, "Ссылка не найдена")
   }
   if (resource === "users") {
+    if (!id && method === "GET") {
+      const search = (url.searchParams.get("search") ?? "").trim().replace(/^@/, "").toLowerCase()
+      return send(200, paginate(users
+        .filter((user) => [user.name, user.username].some((value) => value.toLowerCase().includes(search)))
+        .map(({ id, name, username, avatarUrl, bio }) => ({
+          id, name, username, avatarUrl, bio, location: null, userSkills: [],
+        }))))
+    }
     const user = users.find((user) => user.username === id)
     if (!user) return fail(404, "User not found")
     if (sub === "posts" && method === "GET") {

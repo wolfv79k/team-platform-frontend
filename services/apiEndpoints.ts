@@ -34,6 +34,7 @@ export const apiEndpoints = {
     projects: "/api/users/me/projects",
   },
   projects: {
+    logo: (id: number) => `${project(id)}/logo`,
     covers: (id: number) => `${project(id)}/covers`,
     portfolio: (id: number) => `${project(id)}/portfolio`,
     list: "/api/projects",

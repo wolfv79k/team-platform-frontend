@@ -28,6 +28,7 @@ export interface CatalogRow {
   slogan?: string | null
   projectUrl?: string | null
   videoUrl?: string | null
+  partners?: string[]
   converted?: boolean
   members?: number
 }

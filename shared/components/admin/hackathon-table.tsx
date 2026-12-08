@@ -200,6 +200,7 @@ export function HackathonTable() {
                       <th>Дедлайн</th>
                       <th>Место</th>
                       <th>Статус</th>
+                      <th>Обложка</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -215,6 +216,12 @@ export function HackathonTable() {
                         <td>{item.location ?? "—"}</td>
                         <td>
                           <span className="adm-pill">{hackathonStatus(item, now)}</span>
+                        </td>
+                        <td>
+                          <Link href={`/admin/hackathons/${item.id}/cover`}
+                            aria-label={`Обложка хакатона ${item.name}`}>
+                            {item.coverImageUrl ? "Изменить" : "Добавить"}
+                          </Link>
                         </td>
                       </tr>
                     ))}

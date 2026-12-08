@@ -40,6 +40,13 @@ export const projectsApi = {
   },
   setPortfolio: async (id: number, portfolioOnly: boolean) =>
     (await apiClient.patch<{ portfolioOnly: boolean }>(p.portfolio(id), { portfolioOnly })).data,
+  uploadLogo: async (id: number, file: File) => {
+    const data = new FormData()
+    data.append("logo", file)
+    return (await apiClient.put<{ logoUrl: string }>(p.logo(id), data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })).data
+  },
   uploadCover: async (id: number, file: File) => {
     const data = new FormData()
     data.append("cover", file)

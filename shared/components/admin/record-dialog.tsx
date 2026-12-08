@@ -111,6 +111,10 @@ export function RecordDialog({
                   Ссылка на видео
                   <input name="videoUrl" type="url" defaultValue={row?.videoUrl ?? ""} />
                 </label>
+                <label>
+                  Партнёры (по одному на строку)
+                  <textarea name="partners" rows={3} defaultValue={row?.partners?.join("\n") ?? ""} />
+                </label>
               </>
             )}
             {chooseRole && (

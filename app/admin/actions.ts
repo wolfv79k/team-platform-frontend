@@ -28,7 +28,7 @@ export async function saveAdminRecord(
     return { error: "Неизвестное действие." }
   if (operation !== "create" && (!Number.isSafeInteger(id) || !id || id < 1))
     return { error: "Некорректный номер записи." }
-  const body: Record<string, string | number> = {}
+  const body: Record<string, string | number | string[]> = {}
   if (operation !== "delete") {
     const name = form.get("name")
     const description = form.get("description")
@@ -55,6 +55,9 @@ export async function saveAdminRecord(
           return { error: "Введите корректные ссылки проекта." }
         body[field] = value.trim()
       }
+      const partners = form.get("partners")
+      if (typeof partners === "string")
+        body.partners = partners.split(/\r?\n/).map((partner) => partner.trim()).filter(Boolean)
     }
     if (kind === "projects" && operation === "create") {
       const role = Number(form.get("roleId"))

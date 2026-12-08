@@ -30,10 +30,46 @@ test("guest and ordinary user cannot open admin or nested catalog", async ({ pag
   await page.goto("/admin")
   await expect(page).toHaveURL(/\/user$/)
   await expect(page.getByRole("link", { name: "Админ-панель" })).toHaveCount(0)
-  for (const route of ["/admin/hackathons", "/admin/moderation"]) {
+  for (const route of [
+    "/admin/hackathons",
+    "/admin/hackathons/1/cover",
+    "/admin/projects/1/media",
+    "/admin/moderation",
+    "/admin/teams",
+    "/admin/people",
+    "/admin/dictionaries",
+  ]) {
     await page.goto(route)
     await expect(page).toHaveURL(/\/user$/)
   }
+})
+
+test("admin browses teams and dictionaries and opens media settings", async ({ page }) => {
+  await login(page, "moderator", "/admin/dictionaries")
+  await expect(page.getByRole("cell", { name: "TypeScript", exact: true })).toBeVisible()
+  await page.getByRole("searchbox", { name: "Поиск по справочнику" }).fill("React")
+  await expect(page.getByRole("cell", { name: "TypeScript", exact: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Локации", exact: true }).click()
+  await expect(page.getByRole("cell", { name: "Санкт-Петербург", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Роли в проектах и командах" }).click()
+  await expect(page.getByRole("cell", { name: "Frontend", exact: true })).toBeVisible()
+  await page.getByRole("link", { name: "Команды", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Команда капитана", exact: true })).toBeVisible()
+  await page.getByRole("link", { name: "Профили", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Кандидат", exact: true })).toBeVisible()
+  await page.getByRole("link", { name: "Проекты", exact: true }).click()
+  await page.getByRole("link", { name: "Изображения проекта Тестовый каталог" }).click()
+  await expect(page.getByLabel("Файл логотипа")).toBeVisible()
+  await expect(page.getByLabel("Изображение обложки")).toBeVisible()
+  await page.getByRole("link", { name: "Хакатоны", exact: true }).click()
+  await page.getByRole("link", { name: "Обложка хакатона Хакатон проверки" }).click()
+  await page.getByLabel("Изображение обложки").setInputFiles("public/photos/lecture-hall.webp")
+  await page.getByRole("button", { name: "Загрузить обложку" }).click()
+  await expect(page.getByRole("img", { name: "Обложка 1", exact: true })).toBeVisible()
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.getByRole("button", { name: "Удалить", exact: true }).click()
+  await expect(page.getByRole("status")).toContainText("Изображение удалено.")
+  await expect(page.getByRole("img", { name: "Обложка 1", exact: true })).toHaveCount(0)
 })
 
 test("admin creates hackathons, moderates content and edits other users' projects", async ({
@@ -71,7 +107,7 @@ test("admin creates hackathons, moderates content and edits other users' project
   await page.getByLabel("Окончание", { exact: true }).fill("2027-01-21T18:00")
   await page.getByLabel("Дедлайн регистрации", { exact: true }).fill("2027-01-19T20:00")
   await page.getByRole("button", { name: "Опубликовать хакатон" }).click()
-  await expect(page.getByRole("link", { name: "Хакатон админ-панели" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Хакатон админ-панели", exact: true })).toBeVisible()
   await page.getByRole("link", { name: "Проекты", exact: true }).click()
   await page.getByRole("button", { name: "Редактировать Тестовый каталог" }).click()
   await page.getByRole("dialog").getByLabel("Слоган").fill("Проверка админ-редактирования")

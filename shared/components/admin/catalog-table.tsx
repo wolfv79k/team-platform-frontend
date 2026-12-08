@@ -6,6 +6,7 @@ import {
   Search,
   RefreshCw,
   Pencil,
+  ImageIcon,
   Trash2,
   LockKeyhole,
   ChevronLeft,
@@ -164,6 +165,12 @@ export function CatalogTable({ kind, viewerId }: { kind: Kind; viewerId: number 
                         <td>
                           {kind === "projects" || row.ownerId === viewerId ? (
                             <div className="adm-controls">
+                              {kind === "projects" && (
+                                <Link className="adm-icon" href={`/admin/projects/${row.id}/media`}
+                                  aria-label={`Изображения проекта ${row.name}`}>
+                                  <ImageIcon size={15} />
+                                </Link>
+                              )}
                               <button
                                 className="adm-icon"
                                 aria-label={`Редактировать ${row.name}`}

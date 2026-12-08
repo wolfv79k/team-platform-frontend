@@ -10,20 +10,30 @@ import {
   Lightbulb,
   LogOut,
   MessageSquare,
+  List,
   PanelsTopLeft,
   UsersRound,
+  Contact,
 } from "lucide-react"
 import { leaveAccount } from "@/app/admin/actions"
-import { catalog, kinds, type Kind } from "@/shared/lib/admin-catalog"
+import { catalog, isKind, kinds, type Kind } from "@/shared/lib/admin-catalog"
 
 export const sectionIcons = { projects: FolderKanban, ideas: Lightbulb, communities: UsersRound }
+const sections = [
+  { id: "teams", title: "Команды", icon: UsersRound },
+  { id: "people", title: "Профили", icon: Contact },
+  { id: "hackathons", title: "Хакатоны", icon: CalendarDays },
+  { id: "dictionaries", title: "Справочники", icon: List },
+  { id: "moderation", title: "Модерация", icon: MessageSquare },
+] as const
+
 export function AdminFrame({
   name,
   active,
   children,
 }: {
   name: string
-  active?: Kind | "hackathons" | "moderation"
+  active?: Kind | (typeof sections)[number]["id"]
   children: React.ReactNode
 }) {
   return (
@@ -55,20 +65,12 @@ export function AdminFrame({
               </Link>
             )
           })}
-          <Link
-            className="adm-nav-item"
-            href="/admin/hackathons"
-            aria-current={active === "hackathons" ? "page" : undefined}
-          >
-            <CalendarDays /> Хакатоны
-          </Link>
-          <Link
-            className="adm-nav-item"
-            href="/admin/moderation"
-            aria-current={active === "moderation" ? "page" : undefined}
-          >
-            <MessageSquare /> Модерация
-          </Link>
+          {sections.map(({ id, title, icon: Icon }) => (
+            <Link key={id} className="adm-nav-item" href={`/admin/${id}`}
+              aria-current={active === id ? "page" : undefined}>
+              <Icon /> {title}
+            </Link>
+          ))}
         </nav>
         <div className="adm-sidebar-foot">
           <Link href="/user" className="adm-nav-item">
@@ -93,13 +95,9 @@ export function AdminFrame({
           <div>
             <Boxes size={15} /> <Link href="/admin">Администрирование</Link> <ChevronRight size={13} />{" "}
             <strong>
-              {active === "hackathons"
-                ? "Хакатоны"
-                : active === "moderation"
-                  ? "Модерация"
-                  : active
-                    ? catalog[active].title
-                    : "Обзор"}
+              {isKind(active)
+                ? catalog[active].title
+                : sections.find(({ id }) => id === active)?.title ?? "Обзор"}
             </strong>
           </div>
           <Activity size={18} aria-hidden="true" />

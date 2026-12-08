@@ -27,6 +27,7 @@ async function readPage(
         slogan: p.slogan,
         projectUrl: p.projectUrl,
         videoUrl: p.videoUrl,
+        partners: p.partners,
       })),
     }
   }
@@ -42,7 +43,7 @@ async function readPage(
         createdAt: i.createdAt,
         ownerId: i.authorId,
         username: i.author.username,
-        converted: i.projectId != null,
+        converted: i.projectId != null || (i._count?.projects ?? 0) > 0,
       })),
     }
   }
